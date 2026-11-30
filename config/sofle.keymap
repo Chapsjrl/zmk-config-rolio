@@ -15,7 +15,6 @@
 
 #define ___ &trans
 
-// Definición de capas
 #define DEFAULT 0
 #define NUMBER  1
 #define FN      2
@@ -28,67 +27,58 @@
         windows_default_layer {
             label = "DEFAULT";
             bindings = <
-// ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮                                 ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
-// |   ` (o ESC)   |       1       |       2       |       3       |       4       |       5       |                                 |       6       |       7       |       8       |       9       |       0       |      DEL      |
-       &kp GRAVE      &kp N1           &kp N2          &kp N3          &kp N4          &kp N5    /*|                                 |*/  &kp N6         &kp N7          &kp N8          &kp N9          &kp N0          &kp DEL
+// FILA 0 (12 teclas - Ya confirmadas)
+// | STUDIO UNLOCK |       1       |       2       |       3       |       4       |       5       |       |       6       |       7       |       8       |       9       |       0       |      DEL      |
+   &studio_unlock   &kp N1           &kp N2          &kp N3          &kp N4          &kp N5                  &kp N6          &kp N7          &kp N8          &kp N9          &kp N0          &kp DEL
 
-// |      TAB      |       Q       |       W       |       E       |       R       |       T       |                                 |       Y       |       U       |       I       |       O       |       P       |   CTRL+BSPC   |
-       &kp TAB        &kp Q            &kp W           &kp E           &kp R           &kp T     /*├─────────────╮     ╭─────────────┤*/  &kp Y          &kp U           &kp I           &kp O           &kp P          &mt LC(BSPC) BSPC
+// FILA 1 (12 teclas - Ya confirmadas)
+// |      TAB      |       Q       |       W       |       E       |       R       |       T       |       |       Y       |       U       |       I       |       O       |       P       |   CTRL+BSPC   |
+   &kp TAB          &kp Q            &kp W           &kp E           &kp R           &kp T                   &kp Y           &kp U           &kp I           &kp O           &kp P           &mt LC(BSPC) BSPC
 
-// |    LSHIFT     |       A       |       S       |       D       |       F       |       G       |                                 |       H       |       J       |       K       |       L       |       ;       |       '       |
-       &kp LSHIFT     &kp A            &kp S           &kp D           &kp F           &kp G                                              &kp H          &kp J           &kp K           &kp L           &kp SEMI       &kp SQT
+// FILA 2 (12 teclas - Ya confirmadas)
+// |    LSHIFT     |       A       |       S       |       D       |       F       |       G       |       |       H       |       J       |       K       |       L       |       ;       |       '       |
+   &kp LSHIFT       &kp A            &kp S           &kp D           &kp F           &kp G                   &kp H           &kp J           &kp K           &kp L           &kp SEMI        &kp SQT
 
-// |     CTRL      |       Z       |       X       |       C       |       V       |       B       |  BOTÓN CENT.  |                 |       N       |       M       |       ,       |       .       |       /       |    RSHIFT     |
-       &kp LCTRL      &kp Z            &kp X           &kp C           &kp V           &kp B           &kp SPACE                          &kp N          &kp M           &kp COMMA       &kp DOT         &kp FSLH       &kp RSHFT
+// FILA 3 (14 posiciones - Prueba de alineación de pulgares/fila 4)
+// |   (HUECO 1)   |   (HUECO 2)   |   (HUECO 3)   |  CLICK DER.   | CTRL / ENTER  |  CAPA 1 (MO)  |  BOTÓN CENT.  |  JOY ARRIBA   |   BACKSPACE   |    ESPACIO    |  CLICK IZQ.   |   (HUECO 4)   |   (HUECO 5)   |   (HUECO 6)   |
+   &none            &none            &none           &mkp RCLK       &mt LCTRL RETURN &mo 1          &kp SPACE       &kp UP          &kp BACKSPACE   &kp SPACE       &mkp LCLK       &none           &none           &none
 
-//                                 |  CLICK DER.   | CTRL / ENTER  |  CAPA 1 (MO)  |  JOY ARRIBA   |  JOY ABAJO    |  JOY IZQ.     |  JOY DER.     |   BACKSPACE   |    ESPACIO    |  CLICK IZQ.   |
-/* ╰───────────────┴───────────────┤*/                                 &mkp RCLK  &mt LCTRL RETURN  &mo 1           &kp UP         &kp DOWN       &kp LEFT       &kp RIGHT       &kp BACKSPACE  &kp SPACE      &mkp LCLK
-//                                 ╰───────────────┴───────────────┴───────────────┴───────────────┴───────────────┴───────────────┴───────────────┴───────────────┴───────────────┴───────────────╯
+// FILA 4 (10 posiciones - Resto de pulgares / joystick)
+// |    POS 49     |    POS 50     |    POS 51     |    POS 52     |    POS 53     |    POS 54     |    POS 55     |    POS 56     |    POS 57     |    POS 58     |
+   &kp Z            &kp X            &kp C           &kp V           &kp B           &kp N           &kp M           &kp COMMA       &kp DOT         &kp FSLH
             >;
         };
 
         windows_symbols_layer {
             label = "NUMBER";
             bindings = <
-// ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮                                 ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
-// |       _       |      F1       |      F2       |      F3       |      F4       |      F5       |                                 |      F6       |      F7       |      F8       |      F9       |      F10      |      F11      |
-       &kp UNDER       &kp F1          &kp F2          &kp F3          &kp F4          &kp F5    /*|                                 |*/  &kp F6         &kp F7          &kp F8          &kp F9          &kp F10         &kp F11
-
-// | STUDIO UNLOCK |       !       |       @       |       #       |       $       |       %       |                                 |       ^       |       &       |       *       |       (       |       )       |       -       |
-       &studio_unlock  &kp EXCL        &kp AT          &kp HASH        &kp DLLR        &kp PRCNT /*├─────────────╮     ╭─────────────┤*/  &kp CARET      &kp AMPERSAND   &kp STAR        &kp LPAR        &kp RPAR        &kp MINUS
-
-// |      ___      |    WIN + .    |       {       |       }       |       |       |       =       |                                 |       %       |       +       |       [       |       ]       |       \       |      ___      |
-       ___             &kp LG(DOT)     &kp LEFT_BRACE  &kp RIGHT_BRACE &kp PIPE        &kp EQUAL                                          &kp PRCNT      &kp PLUS        &kp LBKT        &kp RBKT        &kp BACKSLASH   ___
-
-// |      ___      |      ___      |      ___      |      ___      |      ___      |      ___      |      ___      |                 |      ___      |      ___      |      ___      |      ___      |      ___      |      ___      |
-       ___             ___             ___             ___             ___             ___             ___                                ___            ___             ___             ___             ___             ___
-
-//                                 |      ___      |      ___      |      ___      |      ___      |      ___      |      ___      |      ___      |      ___      |      ___      |      ___      |
-/* ╰───────────────┴───────────────┤*/                                 ___             ___             ___             ___            ___            ___            ___             ___            ___            ___
+   &kp GRAVE        &kp F1           &kp F2          &kp F3          &kp F4          &kp F5                  &kp F6          &kp F7          &kp F8          &kp F9          &kp F10         &kp F11
+   &kp TILDE        &kp EXCL         &kp AT          &kp HASH        &kp DLLR        &kp PRCNT               &kp CARET       &kp AMPERSAND   &kp STAR        &kp LPAR        &kp RPAR        &kp MINUS
+   ___              &kp LG(DOT)      &kp LEFT_BRACE  &kp RIGHT_BRACE &kp PIPE        &kp EQUAL               &kp PRCNT       &kp PLUS        &kp LBKT        &kp RBKT        &kp BACKSLASH   ___
+   ___              ___              ___             ___             ___             ___             ___     ___             ___             ___             ___             ___             ___             ___
+   ___              ___              ___             ___             ___             ___             ___     ___             ___             ___
             >;
         };
 
         numpad_layer {
             label = "FN";
             bindings = <
-// ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮                                 ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
-       ___             &kp N1          &kp N2          &kp N3          &kp N4          &kp N5    /*|                                 |*/  &kp N6         &kp N7          &kp N8          &kp N9          &kp N0          ___
-       ___             &kp EXCL        &kp AT          &kp HASH        &kp DLLR        &kp PRCNT /*├─────────────╮     ╭─────────────┤*/  &kp CARET      &kp N4          &kp N5          &mt LPAR N6     &mt RPAR PLUS   &kp MINUS
-       ___             ___             &kp LEFT_BRACE  &kp RIGHT_BRACE &kp PIPE        &kp EQUAL                                          &kp PRCNT      &kp N1          &mt COMMA N2    &mt DOT N3      &kp KP_DIVIDE   &kp KP_MULTIPLY
-       ___             ___             ___             ___             ___             ___             ___                                ___            ___             ___             ___             ___             ___
-/* ╰───────────────┴───────────────┤*/                                 ___             ___             ___             ___            ___            ___            ___             ___            &kp N0         ___
+   ___              &kp N1           &kp N2          &kp N3          &kp N4          &kp N5                  &kp N6          &kp N7          &kp N8          &kp N9          &kp N0          ___
+   ___              &kp EXCL         &kp AT          &kp HASH        &kp DLLR        &kp PRCNT               &kp CARET       &kp N4          &kp N5          &mt LPAR N6     &mt RPAR PLUS   &kp MINUS
+   ___              ___              &kp LEFT_BRACE  &kp RIGHT_BRACE &kp PIPE        &kp EQUAL               &kp PRCNT       &kp N1          &mt COMMA N2    &mt DOT N3      &kp KP_DIVIDE   &kp KP_MULTIPLY
+   ___              ___              ___             ___             ___             ___             ___     ___             ___             ___             ___             ___             ___             ___
+   ___              ___              ___             ___             ___             ___             ___     ___             ___             &kp N0
             >;
         };
 
         settings_layer {
             label = "HOTKEY";
             bindings = <
-// ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮                                 ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
-      &out OUT_TOG     &studio_unlock  ___             ___             ___             ___       /*|                                 |*/  &kp N6         &kp N7          &kp N8          &kp N9          &kp N0          &soft_off
-      ___              ___             ___             ___             ___             ___       /*├─────────────╮     ╭─────────────┤*/  ___            &kp N4          &kp N5          &kp N6          ___             ___
-      ___              &bl BL_TOG      ___             &bl BL_DEC      &bl BL_TOG      &bl BL_INC                                         ___            &kp N1          &kp N2          &kp N3          ___             ___
-      ___              ___             ___             ___             ___             ___             ___                                ___            ___             ___             ___             ___             ___
-/* ╰───────────────┴───────────────┤*/                                 ___             ___             ___             ___            ___            ___            ___             ___            &kp N0         ___
+   &out OUT_TOG     &studio_unlock   ___             ___             ___             ___                     &kp N6          &kp N7          &kp N8          &kp N9          &kp N0          &soft_off
+   ___              ___              ___             ___             ___             ___                     ___             &kp N4          &kp N5          &kp N6          ___             ___
+   ___              &bl BL_TOG       ___             &bl BL_DEC      &bl BL_TOG      &bl BL_INC              ___             &kp N1          &kp N2          &kp N3          ___             ___
+   ___              ___              ___             ___             ___             ___             ___     ___             ___             ___             ___             ___             ___             ___
+   ___              ___              ___             ___             ___             ___             ___     ___             ___             &kp N0
             >;
         };
     };
