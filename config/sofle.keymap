@@ -93,9 +93,9 @@
 // FILA 1 (12 teclas)
    ___            ___           ___           ___           ___           ___                       ___           &kp N4        &kp N5        &kp N6        ___           ___
 // FILA 2 (12 teclas)
-   ___            &bl BL_TOG    ___           &bl BL_DEC    &bl BL_TOG    &bl BL_INC                ___           &kp N1        &kp N2        &kp N3        ___           ___
+   ___         &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4                 ___           &kp N1        &kp N2        &kp N3        ___           ___
 // FILA 3 (12 teclas)
-   ___            ___           ___           ___           ___           ___                       ___           ___           ___           ___           ___           ___
+   ___         &bt BT_CLR       ___           ___           ___           ___                       ___           ___           ___           ___           ___           ___
 // FILA 4 - PULGARES (10 teclas)
                   ___           ___           ___           ___           ___                       ___           ___           &kp N0        ___           ___
             >;
