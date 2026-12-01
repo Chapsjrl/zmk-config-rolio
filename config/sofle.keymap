@@ -43,7 +43,7 @@
 // |    LCTRL    |      Z      |      X      |      C      |      V      |      B      |         |      N      |      M      |      ,      |      .      |      /      |   RSHIFT    |
    &kp LCTRL      &kp Z         &kp X         &kp C         &kp V         &kp B                     &kp N         &kp M         &kp COMMA     &kp DOT       &kp FSLH      &kp RSHFT
 // FILA 4 - PULGARES (10 teclas: 5 izq + 5 der)
-//               |    LGUI     |    LALT     |  CLICK DER  | CTRL/ENTER  |  ESPACIO    |         |  BACKSPACE  |   CAPA 1    |  CLICK IZQ  |   CAPA 2    |   CAPA 3    |
+//               |    LGUI     |    LALT     |  CLICK DER  | CTRL/ENTER  |  ESPACIO    |         |  BACKSPACE  |   CAPA 2    |  CLICK IZQ  |   CAPA 3    |   CAPA 4    |
                   &kp LGUI      &kp LALT      &mkp RCLK     &mt LCTRL RET &kp SPACE                    &kp BSPC      &mo 2       &mkp LCLK     &mo 3         &mo 4
             >;
         };
@@ -66,7 +66,7 @@
     &kp LCTRL       &kp Z         &kp X         &kp M         &kp C         &kp V                   &kp K         &kp L         &kp COMMA     &kp DOT       &kp FSLH      &kp RSHFT
 // FILA 4 - PULGARES (10 teclas: 5 izq + 5 der)
 //               |    LGUI     |    LALT     |  CLICK DER  | CTRL/ENTER  |  ESPACIO    |         |  BACKSPACE  |   CAPA 2    |  CLICK IZQ  |   CAPA 3    |   CAPA 4    |
-                  &kp LGUI      &kp LALT      &mkp RCLK     &mt LCTRL RET &kp SPACE                    &kp BSPC      &mo 1       &mkp LCLK     &mo 2         &mo 3
+                  &kp LGUI      &kp LALT      &mkp RCLK     &mt LCTRL RET &kp SPACE                    &kp BSPC      &mo 2       &mkp LCLK     &mo 3         &mo 4
             >;
         };
 
