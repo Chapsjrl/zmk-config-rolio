@@ -23,7 +23,7 @@ jobs:
 
       - name: Parse ZMK keymap and draw SVG
         run: |
-          keymap parse -z config/sofle.keymap > keymap.yaml
+          keymap parse -z config/sofle.keymap -c 12 > keymap.yaml
           keymap draw -j config/sofle.json keymap.yaml > keymap.svg
 
       - name: Commit and push updated SVG
