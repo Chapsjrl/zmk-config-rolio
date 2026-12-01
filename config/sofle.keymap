@@ -99,7 +99,7 @@
         };
 
                 /* CAPA 4: LAYOUT DE WORKMAN (58 teclas exactas) */
-        windows_default_layer {
+        windows_workman_layer {
             label = "WRKMAN";
             bindings = <
 // FILA 0 (12 teclas: 6 izq + 6 der)
