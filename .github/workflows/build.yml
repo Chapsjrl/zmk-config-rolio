@@ -1,15 +1,5 @@
 name: Build ZMK firmware
-on:
-  push:
-    branches:
-      - master
-      - main
-    paths:
-      - "config/*.keymap"
-      - "config/*.json"
-      - "keymap_drawer.config.yaml"
-      - ".github/workflows/draw-keymap.yml"
-  workflow_dispatch:
+on: [push, pull_request, workflow_dispatch]
 
 jobs:
   build:
