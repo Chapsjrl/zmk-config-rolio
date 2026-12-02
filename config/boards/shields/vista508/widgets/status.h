@@ -11,11 +11,12 @@
 #include <zephyr/kernel.h>
 #include "util.h"
 
-struct zmk_widget_status {
+struct zmk_widget_status
+{
     sys_snode_t node;
     lv_obj_t *obj;
     lv_obj_t *wizard;
-    lv_color_t cbuf[VISTA508_DISPLAY_WIDTH * VISTA508_DISPLAY_HEIGHT];
+    uint8_t cbuf[LV_CANVAS_BUF_SIZE(VISTA508_DISPLAY_WIDTH, VISTA508_DISPLAY_HEIGHT, 1, 1)];
     struct status_state state;
 };
 

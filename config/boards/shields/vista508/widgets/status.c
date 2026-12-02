@@ -549,8 +549,9 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent)
     lv_obj_t *canvas = lv_canvas_create(widget->obj);
     lv_obj_align(canvas, LV_ALIGN_TOP_LEFT, 0, 0);
     lv_canvas_set_buffer(canvas, widget->cbuf, VISTA508_DISPLAY_WIDTH, VISTA508_DISPLAY_HEIGHT,
-                         LV_COLOR_FORMAT_NATIVE);
-
+                         LV_COLOR_FORMAT_I1);
+    lv_canvas_set_palette(canvas, 0, lv_color_to_32(LVGL_BACKGROUND, LV_OPA_COVER));
+    lv_canvas_set_palette(canvas, 1, lv_color_to_32(LVGL_FOREGROUND, LV_OPA_COVER));
     widget->wizard = lv_animimg_create(widget->obj);
     lv_obj_align(widget->wizard, LV_ALIGN_TOP_LEFT, WIZARD_X, WIZARD_Y);
     lv_animimg_set_src(widget->wizard, (const void **)wizard_charging_frames,

@@ -14,12 +14,13 @@
 
 #define WPM_SAMPLES 20
 
-#define LVGL_BACKGROUND                                                                            \
-    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_black() : lv_color_white()
-#define LVGL_FOREGROUND                                                                            \
-    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_white() : lv_color_black()
+#define LVGL_BACKGROUND \
+    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_hex(0) : lv_color_hex(1)
+#define LVGL_FOREGROUND \
+    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_hex(1) : lv_color_hex(0)
 
-struct status_state {
+struct status_state
+{
     uint8_t battery;
     bool charging;
 #if !IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
@@ -36,7 +37,8 @@ struct status_state {
 #endif
 };
 
-struct battery_status_state {
+struct battery_status_state
+{
     uint8_t level;
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
     bool usb_present;
