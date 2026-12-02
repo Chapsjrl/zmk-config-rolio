@@ -32,6 +32,7 @@ config VISTA508_WIDGET_STATUS
     select LV_FONT_MONTSERRAT_16
     select LV_USE_IMAGE
     select LV_USE_ANIMIMG
+    select LV_USE_LINE
 
 config VISTA508_WIDGET_INVERTED
     bool "Invert custom status widget colors"
