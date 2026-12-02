@@ -31,7 +31,7 @@ jobs:
       - name: Parse ZMK keymap and draw SVG
         run: |
           keymap -c keymap_drawer.config.yaml parse -z config/sofle.keymap > keymap.yaml
-          keymap -c keymap_drawer.config.yaml draw --qmk-info-json config/sofle.json keymap.yaml > keymap.svg
+          keymap -c keymap_drawer.config.yaml draw --dts-layout config/boards/shields/sofle/sofle-layouts.dtsi keymap.yaml > keymap.svg
 
       - name: Commit and push updated SVG
         run: |
