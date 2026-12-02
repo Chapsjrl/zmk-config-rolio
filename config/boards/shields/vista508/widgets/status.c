@@ -165,8 +165,9 @@ static lv_obj_t *create_label(lv_obj_t *parent, int32_t x, int32_t y, const char
 {
     lv_obj_t *lbl = lv_label_create(parent);
     lv_obj_set_style_text_color(lbl, LVGL_FOREGROUND, 0);
+    lv_obj_set_style_text_opa(lbl, LV_OPA_COVER, 0);
     lv_obj_set_style_text_font(lbl, &lv_font_montserrat_16, 0);
-    lv_obj_align(lbl, LV_ALIGN_TOP_LEFT, x, y);
+    lv_obj_set_pos(lbl, x, y);
     lv_label_set_text(lbl, txt);
     return lbl;
 }
@@ -177,6 +178,7 @@ static void create_rect_line(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, 
     lv_obj_remove_style_all(line);
     lv_obj_set_pos(line, x, y);
     lv_obj_set_size(line, w, h);
+    lv_obj_set_style_radius(line, 0, 0);
     lv_obj_set_style_bg_color(line, LVGL_FOREGROUND, 0);
     lv_obj_set_style_bg_opa(line, LV_OPA_COVER, 0);
 }
@@ -391,10 +393,11 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent)
     // Capa activa en y=148
     widget->layer_label = lv_label_create(widget->obj);
     lv_obj_set_style_text_color(widget->layer_label, LVGL_FOREGROUND, 0);
+    lv_obj_set_style_text_opa(widget->layer_label, LV_OPA_COVER, 0);
     lv_obj_set_style_text_font(widget->layer_label, &lv_font_montserrat_16, 0);
     lv_obj_set_width(widget->layer_label, VISTA508_DISPLAY_WIDTH);
     lv_obj_set_style_text_align(widget->layer_label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(widget->layer_label, LV_ALIGN_TOP_LEFT, 0, 148);
+    lv_obj_set_pos(widget->layer_label, 0, 148);
     lv_label_set_text(widget->layer_label, "DEFAULT");
     // Mago animado
     widget->wizard = lv_animimg_create(widget->obj);
