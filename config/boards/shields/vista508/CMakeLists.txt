@@ -1,23 +1,30 @@
 if(CONFIG_ZMK_DISPLAY AND CONFIG_VISTA508_WIDGET_STATUS)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(custom_status_screen.c)
+  target_include_directories(app PRIVATE ${CMAKE_SOURCE_DIR}/include)
+  target_sources(app PRIVATE
+    custom_status_screen.c
+    assets/images.c
+    widgets/util.c
+  )
+
   if(CONFIG_VISTA508_WIDGET_INVERTED)
-    zephyr_compile_definitions(CONFIG_NICE_OLED_WIDGET_INVERTED=1)
+    target_compile_definitions(app PRIVATE CONFIG_NICE_OLED_WIDGET_INVERTED=1)
   else()
-    zephyr_compile_definitions(CONFIG_NICE_OLED_WIDGET_INVERTED=0)
+    target_compile_definitions(app PRIVATE CONFIG_NICE_OLED_WIDGET_INVERTED=0)
   endif()
-  zephyr_compile_definitions(CONFIG_NICE_OLED_WIDGET_OUTPUT_BACKGROUND=0)
-  zephyr_library_sources(assets/images.c)
-  zephyr_library_sources(widgets/util.c)
+  target_compile_definitions(app PRIVATE CONFIG_NICE_OLED_WIDGET_OUTPUT_BACKGROUND=0)
 
   if(NOT CONFIG_ZMK_SPLIT OR CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
-    zephyr_library_sources(assets/profile.c)
-    zephyr_library_sources(assets/profile_active.c)
-    zephyr_library_sources(assets/wizard_charging.c)
-    zephyr_library_sources(assets/modifiers_sym.c)
-    zephyr_library_sources(widgets/status.c)
+    target_sources(app PRIVATE
+      assets/profile.c
+      assets/profile_active.c
+      assets/wizard_charging.c
+      assets/modifiers_sym.c
+      widgets/status.c
+    )
   else()
-    zephyr_library_sources(widgets/art.c)
-    zephyr_library_sources(widgets/peripheral_status.c)
+    target_sources(app PRIVATE
+      widgets/art.c
+      widgets/peripheral_status.c
+    )
   endif()
 endif()
