@@ -1,0 +1,42 @@
+name: Draw Keymap
+
+on:
+  push:
+    paths:
+      - "config/*.keymap"
+      - "config/*.json"
+      - "keymap_drawer.config.yaml"
+      - ".github/workflows/draw-keymap.yml"
+  workflow_dispatch:
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install keymap-drawer
+        run: pip install keymap-drawer
+
+      - name: Parse ZMK keymap and draw SVG
+        run: |
+          keymap -c keymap_drawer.config.yaml parse -z config/sofle.keymap > keymap.yaml
+          keymap -c keymap_drawer.config.yaml draw --qmk-info-json config/sofle.json keymap.yaml > keymap.svg
+
+      - name: Commit and push updated SVG
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@://github.com"
+          git add keymap.yaml keymap.svg
+          git diff --staged --quiet || git commit -m "chore: update keymap svg"
+          git push

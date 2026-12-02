@@ -19,6 +19,8 @@ struct zmk_widget_status
     lv_obj_t *bat_label;
     lv_obj_t *bat_bolt;
     lv_obj_t *wpm_label;
+    lv_obj_t *wpm_line;
+    lv_point_precise_t wpm_points[WPM_SAMPLES];
     lv_obj_t *mod_icons[4];
     lv_obj_t *profile_icons[5];
     lv_obj_t *layer_label;
