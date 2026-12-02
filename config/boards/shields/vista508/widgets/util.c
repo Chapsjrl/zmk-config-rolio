@@ -1,32 +1,51 @@
 /*
- *
  * Copyright (c) 2023 The ZMK Contributors
  * SPDX-License-Identifier: MIT
- *
  */
 
 #include <zephyr/kernel.h>
 #include "util.h"
 
-LV_IMG_DECLARE(bolt);
+LV_IMAGE_DECLARE(bolt);
 
 void rotate_canvas(lv_obj_t *canvas, lv_color_t cbuf[])
 {
     static lv_color_t cbuf_tmp[CANVAS_SIZE * CANVAS_SIZE];
     memcpy(cbuf_tmp, cbuf, sizeof(cbuf_tmp));
-    lv_img_dsc_t img;
-    img.data = (void *)cbuf_tmp;
-    img.header.cf = LV_COLOR_FORMAT_NATIVE;
-    img.header.w = CANVAS_SIZE;
-    img.header.h = CANVAS_SIZE;
+
+    lv_image_dsc_t img = {
+        .header.magic = LV_IMAGE_HEADER_MAGIC,
+        .header.cf = LV_COLOR_FORMAT_NATIVE,
+        .header.w = CANVAS_SIZE,
+        .header.h = CANVAS_SIZE,
+        .header.stride = CANVAS_SIZE * sizeof(lv_color_t),
+        .data_size = sizeof(cbuf_tmp),
+        .data = (const uint8_t *)cbuf_tmp,
+    };
 
     lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
-    lv_canvas_transform(canvas, &img, 900, LV_IMG_ZOOM_NONE, -1, 0, CANVAS_SIZE / 2,
-                        CANVAS_SIZE / 2, true);
+
+    lv_layer_t layer;
+    lv_canvas_init_layer(canvas, &layer);
+
+    lv_draw_image_dsc_t img_dsc;
+    lv_draw_image_dsc_init(&img_dsc);
+    img_dsc.src = &img;
+    img_dsc.rotation = 900;
+    img_dsc.pivot.x = CANVAS_SIZE / 2;
+    img_dsc.pivot.y = CANVAS_SIZE / 2;
+
+    lv_area_t coords = {0, 0, CANVAS_SIZE - 1, CANVAS_SIZE - 1};
+    lv_draw_image(&layer, &img_dsc, &coords);
+
+    lv_canvas_finish_layer(canvas, &layer);
 }
 
 void draw_battery(lv_obj_t *canvas, const struct status_state *state)
 {
+    lv_layer_t layer;
+    lv_canvas_init_layer(canvas, &layer);
+
     lv_draw_label_dsc_t label_dsc;
     init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_16, LV_TEXT_ALIGN_LEFT);
 
@@ -35,22 +54,41 @@ void draw_battery(lv_obj_t *canvas, const struct status_state *state)
     lv_draw_rect_dsc_t rect_white_dsc;
     init_rect_dsc(&rect_white_dsc, LVGL_FOREGROUND);
 
-    lv_canvas_draw_rect(canvas, 0, 2, 29, 12, &rect_white_dsc);
-    lv_canvas_draw_rect(canvas, 1, 3, 27, 10, &rect_black_dsc);
-    lv_canvas_draw_rect(canvas, 2, 4, (state->battery + 2) / 4, 8, &rect_white_dsc);
-    lv_canvas_draw_rect(canvas, 30, 5, 3, 6, &rect_white_dsc);
-    lv_canvas_draw_rect(canvas, 31, 6, 1, 4, &rect_black_dsc);
+    lv_area_t r1 = {0, 2, 28, 13};
+    lv_draw_rect(&layer, &rect_white_dsc, &r1);
+
+    lv_area_t r2 = {1, 3, 27, 12};
+    lv_draw_rect(&layer, &rect_black_dsc, &r2);
+
+    int fill_w = (state->battery + 2) / 4;
+    if (fill_w > 0)
+    {
+        lv_area_t r3 = {2, 4, 2 + fill_w - 1, 11};
+        lv_draw_rect(&layer, &rect_white_dsc, &r3);
+    }
+
+    lv_area_t r4 = {30, 5, 32, 10};
+    lv_draw_rect(&layer, &rect_white_dsc, &r4);
+
+    lv_area_t r5 = {31, 6, 31, 9};
+    lv_draw_rect(&layer, &rect_black_dsc, &r5);
 
     if (state->charging)
     {
-        lv_draw_img_dsc_t img_dsc;
-        lv_draw_img_dsc_init(&img_dsc);
-        lv_canvas_draw_img(canvas, 9, -1, &bolt, &img_dsc);
+        lv_draw_image_dsc_t img_dsc;
+        lv_draw_image_dsc_init(&img_dsc);
+        img_dsc.src = &bolt;
+        lv_area_t bolt_coords = {9, -1, 9 + bolt.header.w - 1, -1 + bolt.header.h - 1};
+        lv_draw_image(&layer, &img_dsc, &bolt_coords);
     }
 
     char charge_text[6] = {};
     snprintf(charge_text, sizeof(charge_text), "%d%%", state->battery);
-    lv_canvas_draw_text(canvas, 37, 0, 60, &label_dsc, charge_text);
+    label_dsc.text = charge_text;
+    lv_area_t text_coords = {37, 0, 96, 20};
+    lv_draw_label(&layer, &label_dsc, &text_coords);
+
+    lv_canvas_finish_layer(canvas, &layer);
 }
 
 void init_label_dsc(lv_draw_label_dsc_t *label_dsc, lv_color_t color, const lv_font_t *font,
