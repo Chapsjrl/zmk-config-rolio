@@ -31,20 +31,18 @@
         ;
 };
 
-// Prueba de pines I2C del módulo E73 Rolio: SDA=P1.06, SCL=P1.04
+// Trackpad I2C pins: SCL=P0.20, SDA=P0.17.
 &i2c0_default {
     group1 {
-        psels = <NRF_PSEL(TWIM_SDA, 1, 6)>,
-                <NRF_PSEL(TWIM_SCL, 1, 4)>;
-        bias-pull-up;
+        psels = <NRF_PSEL(TWIM_SCL, 0, 20)>,
+                <NRF_PSEL(TWIM_SDA, 0, 17)>;
     };
 };
 
 &i2c0_sleep {
     group1 {
-        psels = <NRF_PSEL(TWIM_SDA, 1, 6)>,
-                <NRF_PSEL(TWIM_SCL, 1, 4)>;
-        bias-pull-up;
+        psels = <NRF_PSEL(TWIM_SCL, 0, 20)>,
+                <NRF_PSEL(TWIM_SDA, 0, 17)>;
         low-power-enable;
     };
 };
@@ -70,7 +68,6 @@
 
 &pro_micro_i2c {
     status = "okay";
-    clock-frequency = <I2C_BITRATE_FAST>;
 };
 
 &oled {
