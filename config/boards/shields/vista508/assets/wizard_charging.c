@@ -337,7 +337,7 @@ static const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_LARGE_CONST
 const lv_image_dsc_t wizard_charging_0 = {
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.magic = LV_IMAGE_HEADER_MAGIC,
-    .header.reserved = 0,
+    .header.reserved_2 = 0,
     .header.w = 32,
     .header.h = 74,
     .data_size = sizeof(wizard_charging_0_map),
@@ -670,7 +670,7 @@ static const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_LARGE_CONST
 const lv_image_dsc_t wizard_charging_1 = {
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.magic = LV_IMAGE_HEADER_MAGIC,
-    .header.reserved = 0,
+    .header.reserved_2 = 0,
     .header.w = 32,
     .header.h = 74,
     .data_size = sizeof(wizard_charging_1_map),
@@ -1003,7 +1003,7 @@ static const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_LARGE_CONST
 const lv_image_dsc_t wizard_charging_2 = {
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.magic = LV_IMAGE_HEADER_MAGIC,
-    .header.reserved = 0,
+    .header.reserved_2 = 0,
     .header.w = 32,
     .header.h = 74,
     .data_size = sizeof(wizard_charging_2_map),
@@ -1336,7 +1336,7 @@ static const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_LARGE_CONST
 const lv_image_dsc_t wizard_charging_3 = {
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.magic = LV_IMAGE_HEADER_MAGIC,
-    .header.reserved = 0,
+    .header.reserved_2 = 0,
     .header.w = 32,
     .header.h = 74,
     .data_size = sizeof(wizard_charging_3_map),

@@ -59,7 +59,7 @@ const LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_LARGE_CONST LV_ATTRIBUTE_IMG_PROFILE u
 const lv_image_dsc_t profile = {
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.magic = LV_IMAGE_HEADER_MAGIC,
-    .header.reserved = 0,
+    .header.reserved_2 = 0,
     .header.w = 12,
     .header.h = 12,
     .data_size = 32,
