@@ -15,9 +15,9 @@
 #define WPM_SAMPLES 20
 
 #define LVGL_BACKGROUND \
-    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_hex(0) : lv_color_hex(1)
+    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_hex(0x000000) : lv_color_hex(0xFFFFFF)
 #define LVGL_FOREGROUND \
-    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_hex(1) : lv_color_hex(0)
+    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_hex(0xFFFFFF) : lv_color_hex(0x000000)
 
 struct status_state
 {
