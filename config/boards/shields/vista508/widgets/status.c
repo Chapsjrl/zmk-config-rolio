@@ -163,7 +163,6 @@ static void refresh_ui(struct zmk_widget_status *widget)
     // 3. WPM y gráfica histórica
     snprintf(text, sizeof(text), "%d", state->wpm[WPM_SAMPLES - 1]);
     lv_label_set_text(widget->wpm_label, text);
-    update_wpm_graph(widget);
 
     // 4. Modificadores (2x2 a la derecha de la gráfica)
     lv_image_set_src(widget->mod_icons[0],
@@ -204,12 +203,15 @@ static lv_obj_t *create_label(lv_obj_t *parent, int32_t x, int32_t y, const char
     return lbl;
 }
 
-static void create_static_line(lv_obj_t *parent, const lv_point_precise_t *pts, size_t count, int32_t width)
+// Helper ultraligero para líneas rectas sin usar lv_line
+static void create_rect_line(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    lv_obj_t *line = lv_line_create(parent);
-    lv_obj_set_style_line_color(line, LVGL_FOREGROUND, 0);
-    lv_obj_set_style_line_width(line, width, 0);
-    lv_line_set_points(line, pts, count);
+    lv_obj_t *line = lv_obj_create(parent);
+    lv_obj_remove_style_all(line);
+    lv_obj_set_pos(line, x, y);
+    lv_obj_set_size(line, w, h);
+    lv_obj_set_style_bg_color(line, LVGL_FOREGROUND, 0);
+    lv_obj_set_style_bg_opa(line, LV_OPA_COVER, 0);
 }
 
 static void set_battery_status(struct zmk_widget_status *widget, struct battery_status_state state)
@@ -393,14 +395,15 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent)
     lv_obj_set_style_bg_opa(widget->obj, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(widget->obj, 0, 0);
     lv_obj_set_style_pad_all(widget->obj, 0, 0);
-    // Líneas divisorias originales
-    create_static_line(widget->obj, top_rule_pts, 2, 1);
-    create_static_line(widget->obj, bottom_rule_pts, 2, 1);
-    // Cuadrícula 4x4 del gráfico WPM
-    for (int i = 0; i < 5; i++)
+    // Líneas divisorias originales (rectángulos de 1px, 0% riesgo de cuelgue)
+    create_rect_line(widget->obj, 8, 74, 80, 1);
+    create_rect_line(widget->obj, 8, 144, 128, 1);
+
+    // Cuadrícula 4x4 del gráfico WPM (rectángulos de 1px)
+    for (int i = 0; i <= 4; i++)
     {
-        create_static_line(widget->obj, grid_v_pts[i], 2, 1);
-        create_static_line(widget->obj, grid_h_pts[i], 2, 1);
+        create_rect_line(widget->obj, 8 + (i * 20), 82, 1, 40);
+        create_rect_line(widget->obj, 8, 82 + (i * 10), 80, 1);
     }
     // Línea dinámica del historial WPM
     widget->wpm_line = lv_line_create(widget->obj);
