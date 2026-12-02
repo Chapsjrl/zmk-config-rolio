@@ -31,18 +31,18 @@
         ;
 };
 
-// Trackpad I2C pins: SCL=P0.20, SDA=P0.17.
+// Trackpad I2C pins en placa E73 Rolio: SDA=P0.20, SCL=P0.17
 &i2c0_default {
     group1 {
-        psels = <NRF_PSEL(TWIM_SCL, 0, 20)>,
-                <NRF_PSEL(TWIM_SDA, 0, 17)>;
+        psels = <NRF_PSEL(TWIM_SDA, 0, 20)>,
+                <NRF_PSEL(TWIM_SCL, 0, 17)>;
     };
 };
 
 &i2c0_sleep {
     group1 {
-        psels = <NRF_PSEL(TWIM_SCL, 0, 20)>,
-                <NRF_PSEL(TWIM_SDA, 0, 17)>;
+        psels = <NRF_PSEL(TWIM_SDA, 0, 20)>,
+                <NRF_PSEL(TWIM_SCL, 0, 17)>;
         low-power-enable;
     };
 };
@@ -78,7 +78,7 @@
 &tps43 {
     status = "okay";
 
-    rst-gpios = <&gpio1 0 GPIO_ACTIVE_LOW>;
+    // rst-gpios = <&gpio1 0 GPIO_ACTIVE_LOW>;
     rdy-gpios = <&gpio1 2 GPIO_ACTIVE_HIGH>;
 
     single-tap;
