@@ -151,18 +151,18 @@ static void draw_wpm_graph(lv_event_t *event)
     }
 }
 
-static void refresh_ui(struct zmk_widget_status *widget)
+static void refresh_output_status(struct zmk_widget_status *widget)
 {
     const struct status_state *state = &widget->state;
-    char text[16] = {};
-
-    // 1. Output (USB / BLE)
     switch (state->selected_endpoint.transport)
     {
     case ZMK_TRANSPORT_USB:
         lv_image_set_src(widget->output_icon, &usb);
         lv_obj_set_pos(widget->output_icon, 56, 8);
         break;
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+    // ZMK reports NONE when neither transport is connected; show the BLE profile state.
+    case ZMK_TRANSPORT_NONE:
     case ZMK_TRANSPORT_BLE:
         if (!state->active_profile_bonded)
         {
@@ -180,7 +180,22 @@ static void refresh_ui(struct zmk_widget_status *widget)
             lv_obj_set_pos(widget->output_icon, 59, 6);
         }
         break;
+#else
+    case ZMK_TRANSPORT_NONE:
+    case ZMK_TRANSPORT_BLE:
+        lv_image_set_src(widget->output_icon, NULL);
+        break;
+#endif
     }
+}
+
+static void refresh_ui(struct zmk_widget_status *widget)
+{
+    const struct status_state *state = &widget->state;
+    char text[16] = {};
+
+    // 1. Output (USB / BLE)
+    refresh_output_status(widget);
 
     // 2. Batería
     if (state->charging)
