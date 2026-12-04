@@ -126,6 +126,10 @@ static void draw_wpm_graph(lv_event_t *event)
     const int graph_width = WPM_CHART_WIDTH - (WPM_CHART_PADDING * 2);
     const int graph_height = WPM_CHART_HEIGHT - (WPM_CHART_PADDING * 2);
     const int baseline = WPM_CHART_Y + WPM_CHART_HEIGHT - WPM_CHART_PADDING - 2;
+    lv_draw_line_dsc_t line;
+    init_line_dsc(&line, LVGL_FOREGROUND, 2);
+    line.round_start = true;
+    line.round_end = true;
 
     for (int i = 0; i < WPM_SAMPLES; i++)
     {
@@ -137,8 +141,13 @@ static void draw_wpm_graph(lv_event_t *event)
         int32_t x = coords.x1 + WPM_CHART_X + WPM_CHART_PADDING +
                     (graph_width * i / (WPM_SAMPLES - 1));
         int32_t y = coords.y1 + baseline - (value * graph_height / WPM_CHART_MAX);
-        lv_area_t dot = {.x1 = x, .y1 = y, .x2 = x + 1, .y2 = y + 1};
-        lv_draw_rect(layer, &rect, &dot);
+        line.p2.x = x;
+        line.p2.y = y;
+        if (i > 0)
+        {
+            lv_draw_line(layer, &line);
+        }
+        line.p1 = line.p2;
     }
 }
 

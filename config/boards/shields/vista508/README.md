@@ -5,7 +5,8 @@ The Vista508 is a low-power, high refresh rate display meant to replace I2C OLED
 This shield requires that an `&nice_view_spi` labeled SPI bus is provided with _at least_ MOSI, SCK, and CS pins defined.
 
 The custom screen reserves 32 KiB for LVGL. Its WPM graph keeps ten samples, one per
-second, and draws the grid and points without allocating an LVGL object for each one.
+second, and draws the grid and connected line segments without allocating an LVGL
+object for each one.
 Values above 100 WPM are capped only in the graph; the numeric display is not capped.
 
 ## Disable custom widget
