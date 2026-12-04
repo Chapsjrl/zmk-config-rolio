@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include <zephyr/kernel.h>
+#include <zephyr/sys/atomic.h>
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -91,6 +92,7 @@ struct wpm_status_state
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 static bool wpm_status_started;
 static uint8_t modifier_counts[8];
+static atomic_t active_modifiers;
 
 static void wpm_status_work_cb(struct k_work *work);
 K_WORK_DELAYABLE_DEFINE(wpm_status_work, wpm_status_work_cb);
@@ -312,10 +314,6 @@ ZMK_SUBSCRIPTION(widget_layer_status, zmk_layer_state_changed);
 
 static void set_wpm_status(struct zmk_widget_status *widget, struct wpm_status_state state)
 {
-    for (int i = 0; i < WPM_SAMPLES - 1; i++)
-    {
-        widget->state.wpm[i] = widget->state.wpm[i + 1];
-    }
     widget->state.wpm[WPM_SAMPLES - 1] = state.wpm;
     refresh_ui(widget);
 }
@@ -333,7 +331,15 @@ static void wpm_status_work_cb(struct k_work *work)
 {
     ARG_UNUSED(work);
     struct wpm_status_state state = {.wpm = zmk_wpm_get_state()};
-    wpm_status_update_cb(state);
+    struct zmk_widget_status *widget;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node)
+    {
+        for (int i = 0; i < WPM_SAMPLES - 1; i++)
+        {
+            widget->state.wpm[i] = widget->state.wpm[i + 1];
+        }
+        set_wpm_status(widget, state);
+    }
     k_work_schedule_for_queue(zmk_display_work_q(), &wpm_status_work, K_MSEC(WPM_SAMPLE_INTERVAL_MS));
 }
 ZMK_DISPLAY_WIDGET_LISTENER(widget_wpm_status, struct wpm_status_state,
@@ -351,6 +357,20 @@ static uint8_t get_active_modifiers(void)
     }
     return mods;
 }
+
+static void modifier_status_work_cb(struct k_work *work)
+{
+    ARG_UNUSED(work);
+    uint8_t mods = (uint8_t)atomic_get(&active_modifiers);
+    struct zmk_widget_status *widget;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node)
+    {
+        widget->state.modifiers = mods;
+        refresh_ui(widget);
+    }
+}
+K_WORK_DEFINE(modifier_status_work, modifier_status_work_cb);
+
 static int keycode_state_changed_listener(const zmk_event_t *eh)
 {
     const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
@@ -358,24 +378,26 @@ static int keycode_state_changed_listener(const zmk_event_t *eh)
     {
         return ZMK_EV_EVENT_BUBBLE;
     }
-    if (ev->usage_page == HID_USAGE_KEY && ev->keycode >= HID_USAGE_KEY_KEYBOARD_LEFTCONTROL &&
-        ev->keycode <= HID_USAGE_KEY_KEYBOARD_RIGHT_GUI)
+    if (ev->usage_page != HID_USAGE_KEY || ev->keycode < HID_USAGE_KEY_KEYBOARD_LEFTCONTROL ||
+        ev->keycode > HID_USAGE_KEY_KEYBOARD_RIGHT_GUI)
     {
-        uint8_t idx = ev->keycode - HID_USAGE_KEY_KEYBOARD_LEFTCONTROL;
-        if (ev->state)
-        {
-            modifier_counts[idx]++;
-        }
-        else if (modifier_counts[idx] > 0)
-        {
-            modifier_counts[idx]--;
-        }
+        return ZMK_EV_EVENT_BUBBLE;
     }
-    struct zmk_widget_status *widget;
-    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node)
+
+    uint8_t idx = ev->keycode - HID_USAGE_KEY_KEYBOARD_LEFTCONTROL;
+    if (ev->state)
     {
-        widget->state.modifiers = get_active_modifiers();
-        refresh_ui(widget);
+        modifier_counts[idx]++;
+    }
+    else if (modifier_counts[idx] > 0)
+    {
+        modifier_counts[idx]--;
+    }
+    atomic_set(&active_modifiers, get_active_modifiers());
+    int ret = k_work_submit_to_queue(zmk_display_work_q(), &modifier_status_work);
+    if (ret < 0)
+    {
+        LOG_ERR("Failed to update modifier display: %d", ret);
     }
     return ZMK_EV_EVENT_BUBBLE;
 }
