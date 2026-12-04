@@ -95,8 +95,34 @@ static uint8_t modifier_counts[8];
 static void wpm_status_work_cb(struct k_work *work);
 K_WORK_DELAYABLE_DEFINE(wpm_status_work, wpm_status_work_cb);
 
-static void update_wpm_graph(struct zmk_widget_status *widget)
+static void draw_wpm_graph(lv_event_t *event)
 {
+    const struct zmk_widget_status *widget = lv_event_get_user_data(event);
+    lv_layer_t *layer = lv_event_get_layer(event);
+    lv_area_t coords;
+    lv_obj_get_coords(widget->obj, &coords);
+    lv_draw_rect_dsc_t rect;
+    lv_draw_rect_dsc_init(&rect);
+    rect.bg_color = LVGL_FOREGROUND;
+
+    for (int i = 0; i <= 4; i++)
+    {
+        lv_area_t vertical = {
+            .x1 = coords.x1 + WPM_CHART_X + i * 20,
+            .y1 = coords.y1 + WPM_CHART_Y,
+            .x2 = coords.x1 + WPM_CHART_X + i * 20,
+            .y2 = coords.y1 + WPM_CHART_Y + WPM_CHART_HEIGHT - 1,
+        };
+        lv_area_t horizontal = {
+            .x1 = coords.x1 + WPM_CHART_X,
+            .y1 = coords.y1 + WPM_CHART_Y + i * 10,
+            .x2 = coords.x1 + WPM_CHART_X + WPM_CHART_WIDTH - 1,
+            .y2 = coords.y1 + WPM_CHART_Y + i * 10,
+        };
+        lv_draw_rect(layer, &rect, &vertical);
+        lv_draw_rect(layer, &rect, &horizontal);
+    }
+
     const int graph_width = WPM_CHART_WIDTH - (WPM_CHART_PADDING * 2);
     const int graph_height = WPM_CHART_HEIGHT - (WPM_CHART_PADDING * 2);
     const int baseline = WPM_CHART_Y + WPM_CHART_HEIGHT - WPM_CHART_PADDING - 2;
@@ -108,9 +134,11 @@ static void update_wpm_graph(struct zmk_widget_status *widget)
         {
             value = WPM_CHART_MAX;
         }
-        int32_t x = WPM_CHART_X + WPM_CHART_PADDING + (graph_width * i / (WPM_SAMPLES - 1));
-        int32_t y = baseline - (value * graph_height / WPM_CHART_MAX);
-        lv_obj_set_pos(widget->wpm_dots[i], x, y);
+        int32_t x = coords.x1 + WPM_CHART_X + WPM_CHART_PADDING +
+                    (graph_width * i / (WPM_SAMPLES - 1));
+        int32_t y = coords.y1 + baseline - (value * graph_height / WPM_CHART_MAX);
+        lv_area_t dot = {.x1 = x, .y1 = y, .x2 = x + 1, .y2 = y + 1};
+        lv_draw_rect(layer, &rect, &dot);
     }
 }
 
@@ -159,9 +187,8 @@ static void refresh_ui(struct zmk_widget_status *widget)
     lv_label_set_text(widget->bat_label, text);
 
     // 3. WPM y gráfica histórica
-    snprintf(text, sizeof(text), "%d", state->wpm[WPM_SAMPLES - 1]);
+    snprintf(text, sizeof(text), "%d", state->current_wpm);
     lv_label_set_text(widget->wpm_label, text);
-    update_wpm_graph(widget);
 
     // 4. Modificadores (2x2 a la derecha de la cuadrícula)
     lv_image_set_src(widget->mod_icons[0],
@@ -312,11 +339,7 @@ ZMK_SUBSCRIPTION(widget_layer_status, zmk_layer_state_changed);
 
 static void set_wpm_status(struct zmk_widget_status *widget, struct wpm_status_state state)
 {
-    for (int i = 0; i < WPM_SAMPLES - 1; i++)
-    {
-        widget->state.wpm[i] = widget->state.wpm[i + 1];
-    }
-    widget->state.wpm[WPM_SAMPLES - 1] = state.wpm;
+    widget->state.current_wpm = state.wpm;
     refresh_ui(widget);
 }
 static void wpm_status_update_cb(struct wpm_status_state state)
@@ -332,8 +355,16 @@ static struct wpm_status_state wpm_status_get_state(const zmk_event_t *eh)
 static void wpm_status_work_cb(struct k_work *work)
 {
     ARG_UNUSED(work);
-    struct wpm_status_state state = {.wpm = zmk_wpm_get_state()};
-    wpm_status_update_cb(state);
+    struct zmk_widget_status *widget;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node)
+    {
+        for (int i = 0; i < WPM_SAMPLES - 1; i++)
+        {
+            widget->state.wpm[i] = widget->state.wpm[i + 1];
+        }
+        widget->state.wpm[WPM_SAMPLES - 1] = widget->state.current_wpm;
+        lv_obj_invalidate(widget->obj);
+    }
     k_work_schedule_for_queue(zmk_display_work_q(), &wpm_status_work, K_MSEC(WPM_SAMPLE_INTERVAL_MS));
 }
 ZMK_DISPLAY_WIDGET_LISTENER(widget_wpm_status, struct wpm_status_state,
@@ -351,12 +382,12 @@ static uint8_t get_active_modifiers(void)
     }
     return mods;
 }
-static int keycode_state_changed_listener(const zmk_event_t *eh)
+static uint8_t modifier_status_get_state(const zmk_event_t *eh)
 {
     const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
     if (ev == NULL)
     {
-        return ZMK_EV_EVENT_BUBBLE;
+        return get_active_modifiers();
     }
     if (ev->usage_page == HID_USAGE_KEY && ev->keycode >= HID_USAGE_KEY_KEYBOARD_LEFTCONTROL &&
         ev->keycode <= HID_USAGE_KEY_KEYBOARD_RIGHT_GUI)
@@ -371,15 +402,20 @@ static int keycode_state_changed_listener(const zmk_event_t *eh)
             modifier_counts[idx]--;
         }
     }
+    return get_active_modifiers();
+}
+
+static void modifier_status_update_cb(uint8_t modifiers)
+{
     struct zmk_widget_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node)
     {
-        widget->state.modifiers = get_active_modifiers();
+        widget->state.modifiers = modifiers;
         refresh_ui(widget);
     }
-    return ZMK_EV_EVENT_BUBBLE;
 }
-ZMK_LISTENER(widget_modifier_status, keycode_state_changed_listener);
+ZMK_DISPLAY_WIDGET_LISTENER(widget_modifier_status, uint8_t, modifier_status_update_cb,
+                            modifier_status_get_state)
 ZMK_SUBSCRIPTION(widget_modifier_status, zmk_keycode_state_changed);
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent)
 {
@@ -394,22 +430,7 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent)
     // Líneas divisorias originales (rectángulos de 1px)
     create_rect_line(widget->obj, 8, 74, 80, 1);
     create_rect_line(widget->obj, 8, 144, 128, 1);
-    // Cuadrícula 4x4 del gráfico WPM (rectángulos de 1px)
-    for (int i = 0; i <= 4; i++)
-    {
-        create_rect_line(widget->obj, 8 + (i * 20), 82, 1, 40);
-        create_rect_line(widget->obj, 8, 82 + (i * 10), 80, 1);
-    }
-    // Puntos de la gráfica WPM (2x2 px ultraligeros)
-    for (int i = 0; i < WPM_SAMPLES; i++)
-    {
-        widget->wpm_dots[i] = lv_obj_create(widget->obj);
-        lv_obj_remove_style_all(widget->wpm_dots[i]);
-        lv_obj_set_size(widget->wpm_dots[i], 2, 2);
-        lv_obj_set_style_radius(widget->wpm_dots[i], 0, 0);
-        lv_obj_set_style_bg_color(widget->wpm_dots[i], LVGL_FOREGROUND, 0);
-        lv_obj_set_style_bg_opa(widget->wpm_dots[i], LV_OPA_COVER, 0);
-    }
+    lv_obj_add_event_cb(widget->obj, draw_wpm_graph, LV_EVENT_DRAW_MAIN_END, widget);
     // SIG, BAT, WPM
     create_label(widget->obj, 8, 6, "SIG");
     widget->output_icon = lv_image_create(widget->obj);
@@ -455,7 +476,7 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent)
     lv_animimg_set_repeat_count(widget->wizard, LV_ANIM_REPEAT_INFINITE);
     lv_animimg_start(widget->wizard);
     sys_slist_append(&widgets, &widget->node);
-    widget->state.modifiers = get_active_modifiers();
+    widget_modifier_status_init();
     widget_battery_status_init();
     widget_output_status_init();
     widget_layer_status_init();
