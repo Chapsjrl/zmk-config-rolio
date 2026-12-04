@@ -11,11 +11,18 @@
 #include <zephyr/kernel.h>
 #include "util.h"
 
-struct zmk_widget_status {
+struct zmk_widget_status
+{
     sys_snode_t node;
     lv_obj_t *obj;
+    lv_obj_t *output_icon;
+    lv_obj_t *bat_label;
+    lv_obj_t *bat_bolt;
+    lv_obj_t *wpm_label;
+    lv_obj_t *mod_icons[4];
+    lv_obj_t *profile_icons[5];
+    lv_obj_t *layer_label;
     lv_obj_t *wizard;
-    lv_color_t cbuf[VISTA508_DISPLAY_WIDTH * VISTA508_DISPLAY_HEIGHT];
     struct status_state state;
 };
 

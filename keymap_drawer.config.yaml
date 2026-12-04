@@ -1,0 +1,64 @@
+parse_config:
+  preprocess: true
+  raw_binding_map:
+    "&studio_unlock": "Studio\nUnlock"
+    "&soft_off": "Soft\nOff"
+    "&mkp LCLK": "Left\nClick"
+    "&mkp RCLK": "Right\nClick"
+    "&out OUT_TOG": "USB/BLE"
+    "&bl BL_TOG": "BL\nToggle"
+    "&bl BL_INC": "BL +"
+    "&bl BL_DEC": "BL -"
+    "&bt BT_CLR": "BT\nClear"
+    "&bt BT_SEL 0": "BT 1"
+    "&bt BT_SEL 1": "BT 2"
+    "&bt BT_SEL 2": "BT 3"
+    "&bt BT_SEL 3": "BT 4"
+    "&bt BT_SEL 4": "BT 5"
+  zmk_keycode_map:
+    EXCL: "!"
+    AT: "@"
+    HASH: "#"
+    DLLR: "$"
+    PRCNT: "%"
+    CARET: "^"
+    AMPS: "&"
+    STAR: "*"
+    LPAR: "("
+    RPAR: ")"
+    UNDER: "_"
+    PLUS: "+"
+    LBRC: "{"
+    RBRC: "}"
+    PIPE: "|"
+    TILDE: "~"
+    MINUS: "-"
+    EQUAL: "="
+    LBKT: "["
+    RBKT: "]"
+    BSLH: "\\"
+    SEMI: ";"
+    SQT: "'"
+    GRAVE: "`"
+    COMMA: ","
+    DOT: "."
+    FSLH: "/"
+    KP_DIVIDE: "/"
+    KP_MULTIPLY: "*"
+    RET: "Enter"
+    BSPC: "Bksp"
+    DEL: "Del"
+    LCTRL: "Ctrl"
+    LSHIFT: "Shift"
+    RSHFT: "Shift"
+    LALT: "Alt"
+    LGUI: "Win/Cmd"
+
+draw_config:
+  key_w: 60
+  key_h: 56
+  split_gap: 30
+  combo_w: 28
+  combo_h: 26
+  append_colon_to_layer_header: false
+  dark_mode: auto
