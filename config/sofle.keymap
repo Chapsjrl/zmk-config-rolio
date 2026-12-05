@@ -13,112 +13,78 @@
 #define ZMK_POINTING_DEFAULT_SCRL_VAL 100
 #include <dt-bindings/zmk/pointing.h>
 
+// Helpful macros borrowed from AndrewMSHowe
 #define ___ &trans
 
-#define QWERTY  0
-#define WRKMAN  1
-#define NUMBER  2
-#define FN      3
-#define HOTKEY  4
+// Layer numbers for use by the keymap & macros
+
+#define DEFAULT 0
+#define NUMBER  1
+#define FN  2
+#define HOTKEY  3
+
 
 
 / {
+
     keymap {
         compatible = "zmk,keymap";
 
-        /* CAPA 0: PRINCIPAL (58 teclas exactas) */
         windows_default_layer {
             label = "DEFAULT";
             bindings = <
-// FILA 0 (12 teclas: 6 izq + 6 der)
-// |   ` / ESC   |      1      |      2      |      3      |      4      |      5      |         |      6      |      7      |      8      |      9      |      0      |     DEL     |
-   &kp GRAVE      &kp N1        &kp N2        &kp N3        &kp N4        &kp N5                    &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
-// FILA 1 (12 teclas: 6 izq + 6 der)
-// |     TAB     |      Q      |      W      |      E      |      R      |      T      |         |      Y      |      U      |      I      |      O      |      P      |  CTRL+BSPC  |
-   &kp TAB        &kp Q         &kp W         &kp E         &kp R         &kp T                     &kp Y         &kp U         &kp I         &kp O         &kp P         &mt LC(BSPC) BSPC
-// FILA 2 (12 teclas: 6 izq + 6 der)
-// |   LSHIFT    |      A      |      S      |      D      |      F      |      G      |         |      H      |      J      |      K      |      L      |      ;      |      '      |
-   &kp LSHIFT     &kp A         &kp S         &kp D         &kp F         &kp G                     &kp H         &kp J         &kp K         &kp L         &kp SEMI      &kp SQT
-// FILA 3 (12 teclas: 6 izq + 6 der)
-// |    LCTRL    |      Z      |      X      |      C      |      V      |      B      |         |      N      |      M      |      ,      |      .      |      /      |   RSHIFT    |
-   &kp LCTRL      &kp Z         &kp X         &kp C         &kp V         &kp B                     &kp N         &kp M         &kp COMMA     &kp DOT       &kp FSLH      &kp RSHFT
-// FILA 4 - PULGARES (10 teclas: 5 izq + 5 der)
-//               |    LGUI     |    LALT     |  CLICK DER  | CTRL/ENTER  |  ESPACIO    |         |  BACKSPACE  |   CAPA 2    |  CLICK IZQ  |   CAPA 3    |   CAPA 4    |
-                  &kp LGUI      &kp LALT      &mkp RCLK     &mt LCTRL RET &kp SPACE                    &kp BSPC      &mo 2       &mkp LCLK     &mo 3         &mo 4
+// ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮                                 ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
+       &kp UNDER      &kp N1           &kp N2          &kp N3          &kp N4          &kp N5    /*|                                 |*/  &kp N6         &kp N7          &kp N8          &kp N9          &kp N0         &kp DEL
+       &kp GRAVE      &kp Q            &kp W           &kp E           &kp R           &kp T     /*|                                 |*/  &kp Y          &kp U           &kp I           &kp O           &kp P          &mt LC(BSPC) BSPC
+       &lt NUMBER TAB &kp A            &kp S           &kp D           &kp F           &kp G     /*├─────────────╮     ╭─────────────┤*/  &kp H          &kp J           &kp K           &kp L           &kp SEMI       &kp SQT
+       &lt FN LSHIFT  &kp Z            &kp X           &kp C           &kp V           &kp B                                              &kp N          &kp M           &kp COMMA       &kp DOT         &kp FSLH       &lt HOTKEY RSHFT
+                       &kp LALT         &kp LGUI        &kp SPACE        &kp ENTER       &mo NUMBER                                             &mo FN         &kp LEFT       &kp DOWN        &kp UP          &kp RIGHT
             >;
         };
 
-        /* CAPA 1: LAYOUT DE WORKMAN (58 teclas exactas) */
-        windows_workman_layer {
-            label = "WRKMAN";
-            bindings = <
-// FILA 0 (12 teclas: 6 izq + 6 der)
-// |   ` / ESC   |      1      |      2      |      3      |      4      |      5      |         |      6      |      7      |      8      |      9      |      0      |     DEL     |
-   &kp GRAVE      &kp N1        &kp N2        &kp N3        &kp N4        &kp N5                    &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
-// FILA 1 (12 teclas: 6 izq + 6 der)
-// |     TAB     |      Q      |      D      |      R      |      W      |      B      |         |      J      |      F      |      U      |      P      |      ;      |  CTRL+BSPC  |
-   &kp TAB        &kp Q         &kp D         &kp R         &kp W         &kp B                     &kp J         &kp F         &kp U         &kp P         &kp SEMI      &mt LC(BSPC) BSPC
-// FILA 2 (12 teclas: 6 izq + 6 der)
-// |   LSHIFT    |      A      |      S      |      H      |      T      |      G      |         |      Y      |      N      |      E      |      O      |      I      |      '      |
-   &kp LSHIFT     &kp A         &kp S         &kp H         &kp T         &kp G                     &kp Y         &kp N         &kp E         &kp O         &kp I          &kp SQT
-// FILA 3 (12 teclas: 6 izq + 6 der)
-// |    LCTRL    |      Z      |      X      |      M      |      C      |      V      |         |      K      |      L      |      ,      |      .      |      /      |   RSHIFT    |
-    &kp LCTRL       &kp Z         &kp X         &kp M         &kp C         &kp V                   &kp K         &kp L         &kp COMMA     &kp DOT       &kp FSLH      &kp RSHFT
-// FILA 4 - PULGARES (10 teclas: 5 izq + 5 der)
-//               |    LGUI     |    LALT     |  CLICK DER  | CTRL/ENTER  |  ESPACIO    |         |  BACKSPACE  |   CAPA 2    |  CLICK IZQ  |   CAPA 3    |   CAPA 4    |
-                  &kp LGUI      &kp LALT      &mkp RCLK     &mt LCTRL RET &kp SPACE                    &kp BSPC      &mo 2       &mkp LCLK     &mo 3         &mo 4
-            >;
-        };
+ 
 
-        /* CAPA 2: NÚMEROS Y SÍMBOLOS (58 teclas) */
         windows_symbols_layer {
             label = "NUMBER";
             bindings = <
-// FILA 0 (12 teclas)
-   &kp UNDER      &kp F1        &kp F2        &kp F3        &kp F4        &kp F5                    &kp F6        &kp F7        &kp F8        &kp F9        &kp F10       &kp F11
-// FILA 1 (12 teclas)
-   &kp TILDE      &kp EXCL      &kp AT        &kp HASH      &kp DLLR      &kp PRCNT                 &kp CARET     &kp AMPS      &kp STAR      &kp LPAR      &kp RPAR      &kp MINUS
-// FILA 2 (12 teclas)
-   ___            &kp LG(DOT)   &kp LBRC      &kp RBRC      &kp PIPE      &kp EQUAL                 &kp PRCNT     &kp PLUS      &kp LBKT      &kp RBKT      &kp BSLH      ___
-// FILA 3 (12 teclas)
-   ___            ___           ___           ___           ___           ___                       ___           ___           ___           ___           ___           ___
-// FILA 4 - PULGARES (10 teclas)
-                  ___           ___           ___           ___           ___                       ___           ___           ___           ___           ___
+// ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮                                 ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
+       &kp UNDER       &kp N1          &kp N2          &kp N3          &kp N4          &kp N5    /*|                                 |*/  &kp N6         &kp N7          &kp N8          &kp N9          &kp N0          &kp DEL
+       ___             &kp EXCL        &kp AT          &kp HASH        &kp DLLR        &kp PRCNT /*├─────────────╮     ╭─────────────┤*/  &kp CARET      &kp AMPERSAND   &kp STAR        &kp LPAR        &kp RPAR        &kp MINUS
+       ___             &kp LG(DOT)     &kp LEFT_BRACE  &kp RIGHT_BRACE &kp PIPE        &kp EQUAL                                          &kp PRCNT      &kp PLUS        &kp LBKT        &kp RBKT        &kp BACKSLASH   ___
+                       ___             ___             ___             ___             ___                                              ___             ___             ___             ___             ___
+                       ___             ___             ___             ___             ___                                              ___             ___             ___             ___             ___
             >;
         };
 
-        /* CAPA 3: NUMPAD Y FLECHAS (58 teclas) */
         numpad_layer {
             label = "FN";
+            
             bindings = <
-// FILA 0 (12 teclas)
-   ___            &kp N1        &kp N2        &kp N3        &kp N4        &kp N5                    &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        ___
-// FILA 1 (12 teclas)
-   ___            &kp EXCL      &kp AT        &kp HASH      &kp DLLR      &kp PRCNT                 &kp CARET     &kp N4        &kp N5        &mt LPAR N6   &mt RPAR PLUS &kp MINUS
-// FILA 2 (12 teclas)
-   ___            ___           &kp LBRC      &kp RBRC      &kp PIPE      &kp EQUAL                 &kp PRCNT     &kp N1        &mt COMMA N2  &mt DOT N3    &kp KP_DIVIDE &kp KP_MULTIPLY
-// FILA 3 (12 teclas)
-   ___            ___           ___           ___           ___           ___                       &kp LEFT      &kp DOWN      &kp UP        &kp RIGHT     ___           ___
-// FILA 4 - PULGARES (10 teclas)
-                  ___           ___           ___           ___           ___                       ___           ___           &kp N0        ___           ___
+// ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮                                 ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
+       ___             &kp N1          &kp N2          &kp N3          &kp N4          &kp N5    /*|                                 |*/    &kp N6         &kp N7          &kp N8          &kp N9          &kp N0          ___ 
+       ___             &kp EXCL        &kp AT          &kp HASH        &kp DLLR        &kp PRCNT /*├─────────────╮     ╭─────────────┤*/  &kp CARET      &kp N4          &kp N5          &mt LPAR N6     &mt RPAR PLUS   &kp MINUS
+       ___             ___             &kp LEFT_BRACE  &kp RIGHT_BRACE &kp PIPE        &kp EQUAL                                          &kp PRCNT      &kp N1          &mt COMMA N2    &mt DOT N3      &kp KP_DIVIDE   &kp KP_MULTIPLY
+       ___             ___             ___             ___             ___             ___                                              ___             ___             ___             ___             ___             ___
+       ___             ___             ___             ___             ___             ___                                              ___             ___             ___             ___             ___             ___
+            >;
+      };
+
+
+
+      settings_layer {
+            label = "HOTKEY";
+            bindings = <
+// ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬────────────────╮                                 ╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
+      &out OUT_TOG     ___     ___      ___     ___      ___ /*|                                 |*/   &kp N6         &kp N7          &kp N8          &kp N9          &kp N0          &soft_off
+      ___              ___             ___             ___             ___             ___        /*├─────────────╮     ╭─────────────┤*/   ___            &kp N4          &kp N5          &kp N6          ___             ___
+      ___              &bl BL_TOG      ___   &bl BL_DEC      &bl BL_TOG      &bl BL_INC                                           ___            &kp N1          &kp N2          &kp N3          ___             ___
+                        ___             ___             ___             ___             ___                                            ___            ___             ___             ___             ___
+       ___              ___             ___             ___             ___             ___                                            ___            ___             ___             ___             ___             ___
             >;
         };
 
-        /* CAPA 4: AJUSTES, STUDIO Y LUCES (58 teclas) */
-        settings_layer {
-            label = "HOTKEY";
-            bindings = <
-// FILA 0 (12 teclas)
-   &out OUT_TOG  &studio_unlock  &tog 1         ___           ___           ___                       &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &soft_off
-// FILA 1 (12 teclas)
-   ___            ___             ___           ___           ___           ___                       ___           &kp N4        &kp N5        &kp N6        ___           ___
-// FILA 2 (12 teclas)
-   ___         &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4                   ___           &kp N1        &kp N2        &kp N3        ___           ___
-// FILA 3 (12 teclas)
-   ___         &bt BT_CLR         ___           ___           ___           ___                       ___           ___           ___           ___           ___           ___
-// FILA 4 - PULGARES (10 teclas)
-                  ___             ___           ___           ___           ___                       ___           ___           &kp N0        ___           ___
-            >;
-        };
+    
+
     };
+
 };

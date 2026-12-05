@@ -43,17 +43,20 @@
     group1 {
         psels = <NRF_PSEL(TWIM_SCL, 0, 20)>,
                 <NRF_PSEL(TWIM_SDA, 0, 17)>;
-        low-power-enable;
     };
 };
 
 / {
     chosen {
-        zmk,battery = &vbatt;
+      zmk,battery = &vbatt;
     };
 
     vbatt: vbatt {
-        compatible = "zmk,battery-nrf-vddh";
+        compatible = "zmk,battery-voltage-divider";
+        io-channels = <&adc 2>;
+        // Schematic: VBAT -- R10 820K -- AIN2 -- R11 2M -- GND.
+        output-ohms = <2000000>;
+        full-ohms = <(2000000 + 820000)>;
     };
 };
 
@@ -62,9 +65,6 @@
     device = <&tps43>;
 };
 
-&tps43_listener {
-    status = "disabled";
-};
 
 &pro_micro_i2c {
     status = "okay";
@@ -80,13 +80,25 @@
     rst-gpios = <&gpio1 0 GPIO_ACTIVE_HIGH>;
     rdy-gpios = <&gpio1 2 GPIO_ACTIVE_HIGH>;
 
+    /*
+     * Potentially non-exhaustive list of configuration options.
+     * See: dts/bindings/input/azoteq,tps43-common.yaml for a full list.
+     */
     single-tap;
     press-and-hold;
     hold-time = <250>;
     two-finger-tap;
+
     scroll;
     invert-scroll-y;
+    swipes;
+    zoom;
+    enable-power-management;
 
     sensitivity = <100>;
     scroll-sensitivity = <30>;
+    zoom-sensitivity = <50>;
+    filter-settings = <0x0B>;
+
+    switch-xy;
 };

@@ -1,10 +1,14 @@
 /*
+ *
  * Copyright (c) 2023 The ZMK Contributors
  * SPDX-License-Identifier: MIT
+ *
  */
 
 #include <stdio.h>
+
 #include <zephyr/kernel.h>
+
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -31,245 +35,289 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include "status.h"
 
-LV_IMAGE_DECLARE(bolt);
-LV_IMAGE_DECLARE(bt);
-LV_IMAGE_DECLARE(bt_no_signal);
-LV_IMAGE_DECLARE(bt_unbonded);
-LV_IMAGE_DECLARE(usb);
-LV_IMAGE_DECLARE(profile);
-LV_IMAGE_DECLARE(profile_active);
-LV_IMAGE_DECLARE(control_0);
-LV_IMAGE_DECLARE(control_white_0);
-LV_IMAGE_DECLARE(shift_0);
-LV_IMAGE_DECLARE(shift_white_0);
-LV_IMAGE_DECLARE(opt_0);
-LV_IMAGE_DECLARE(opt_white_0);
-LV_IMAGE_DECLARE(cmd_0);
-LV_IMAGE_DECLARE(cmd_white_0);
-LV_IMAGE_DECLARE(wizard_charging_0);
-LV_IMAGE_DECLARE(wizard_charging_1);
-LV_IMAGE_DECLARE(wizard_charging_2);
-LV_IMAGE_DECLARE(wizard_charging_3);
+LV_IMG_DECLARE(bolt);
+LV_IMG_DECLARE(bt);
+LV_IMG_DECLARE(bt_no_signal);
+LV_IMG_DECLARE(bt_unbonded);
+LV_IMG_DECLARE(usb);
+LV_IMG_DECLARE(profile);
+LV_IMG_DECLARE(profile_active);
+LV_IMG_DECLARE(control_0);
+LV_IMG_DECLARE(control_white_0);
+LV_IMG_DECLARE(shift_0);
+LV_IMG_DECLARE(shift_white_0);
+LV_IMG_DECLARE(opt_0);
+LV_IMG_DECLARE(opt_white_0);
+LV_IMG_DECLARE(cmd_0);
+LV_IMG_DECLARE(cmd_white_0);
+LV_IMG_DECLARE(wizard_charging_0);
+LV_IMG_DECLARE(wizard_charging_1);
+LV_IMG_DECLARE(wizard_charging_2);
+LV_IMG_DECLARE(wizard_charging_3);
 
 #define WPM_CHART_X 8
 #define WPM_CHART_Y 82
 #define WPM_CHART_WIDTH 80
 #define WPM_CHART_HEIGHT 40
-#define WPM_CHART_PADDING 3
+#define WPM_CHART_PADDING 4
 #define WPM_CHART_MAX 100
 #define WPM_SAMPLE_INTERVAL_MS 1000
 #define WIZARD_X 104
 #define WIZARD_Y 4
 #define WIZARD_ANIMATION_DURATION_MS 800
 
-static const lv_image_dsc_t *wizard_charging_frames[] = {
+static const lv_img_dsc_t *wizard_charging_frames[] = {
     &wizard_charging_0,
     &wizard_charging_1,
     &wizard_charging_2,
     &wizard_charging_3,
 };
 
-struct output_status_state
-{
+struct output_status_state {
     struct zmk_endpoint_instance selected_endpoint;
     int active_profile_index;
     bool active_profile_connected;
     bool active_profile_bonded;
 };
 
-struct layer_status_state
-{
+struct layer_status_state {
     uint8_t index;
     const char *label;
 };
 
-struct wpm_status_state
-{
+struct wpm_status_state {
     uint8_t wpm;
 };
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 static bool wpm_status_started;
-static uint8_t modifier_counts[8];
+static uint8_t implicit_modifier_counts[8];
 
 static void wpm_status_work_cb(struct k_work *work);
-K_WORK_DELAYABLE_DEFINE(wpm_status_work, wpm_status_work_cb);
+static void modifier_status_work_cb(struct k_work *work);
 
-static void update_wpm_graph(struct zmk_widget_status *widget)
-{
+K_WORK_DELAYABLE_DEFINE(wpm_status_work, wpm_status_work_cb);
+K_WORK_DELAYABLE_DEFINE(modifier_status_work, modifier_status_work_cb);
+
+static void draw_text(lv_obj_t *canvas, lv_coord_t x, lv_coord_t y, lv_coord_t width,
+                      const lv_font_t *font, lv_text_align_t align, const char *text) {
+    lv_draw_label_dsc_t label_dsc;
+    init_label_dsc(&label_dsc, LVGL_FOREGROUND, font, align);
+    lv_canvas_draw_text(canvas, x, y, width, &label_dsc, text);
+}
+
+static void draw_wpm_grid(lv_obj_t *canvas) {
+    lv_draw_line_dsc_t line_dsc;
+    init_line_dsc(&line_dsc, LVGL_FOREGROUND, 1);
+
+    for (int i = 0; i <= 4; i++) {
+        lv_coord_t x = WPM_CHART_X + (WPM_CHART_WIDTH * i / 4);
+        lv_point_t points[2] = {{x, WPM_CHART_Y}, {x, WPM_CHART_Y + WPM_CHART_HEIGHT}};
+        lv_canvas_draw_line(canvas, points, 2, &line_dsc);
+    }
+
+    for (int i = 0; i <= 4; i++) {
+        lv_coord_t y = WPM_CHART_Y + (WPM_CHART_HEIGHT * i / 4);
+        lv_point_t points[2] = {{WPM_CHART_X, y}, {WPM_CHART_X + WPM_CHART_WIDTH, y}};
+        lv_canvas_draw_line(canvas, points, 2, &line_dsc);
+    }
+}
+
+static void draw_wpm_graph(lv_obj_t *canvas, const struct status_state *state) {
+    lv_draw_line_dsc_t line_dsc;
+    init_line_dsc(&line_dsc, LVGL_FOREGROUND, 2);
+
+    lv_point_t points[WPM_SAMPLES];
     const int graph_width = WPM_CHART_WIDTH - (WPM_CHART_PADDING * 2);
     const int graph_height = WPM_CHART_HEIGHT - (WPM_CHART_PADDING * 2);
-    const int baseline = WPM_CHART_Y + WPM_CHART_HEIGHT - WPM_CHART_PADDING - 2;
+    const int baseline = WPM_CHART_Y + WPM_CHART_HEIGHT - WPM_CHART_PADDING;
 
-    for (int i = 0; i < WPM_SAMPLES; i++)
-    {
-        int value = widget->state.wpm[i];
-        if (value > WPM_CHART_MAX)
-        {
+    for (int i = 0; i < WPM_SAMPLES; i++) {
+        int value = state->wpm[i];
+        if (value > WPM_CHART_MAX) {
             value = WPM_CHART_MAX;
         }
-        int32_t x = WPM_CHART_X + WPM_CHART_PADDING + (graph_width * i / (WPM_SAMPLES - 1));
-        int32_t y = baseline - (value * graph_height / WPM_CHART_MAX);
-        lv_obj_set_pos(widget->wpm_dots[i], x, y);
+
+        points[i].x = WPM_CHART_X + WPM_CHART_PADDING +
+                      (graph_width * i / (WPM_SAMPLES - 1));
+        points[i].y = baseline - (value * graph_height / WPM_CHART_MAX);
     }
+
+    lv_canvas_draw_line(canvas, points, WPM_SAMPLES, &line_dsc);
 }
 
-static void refresh_ui(struct zmk_widget_status *widget)
-{
-    const struct status_state *state = &widget->state;
-    char text[16] = {};
+static void draw_output(lv_obj_t *canvas, const struct status_state *state) {
+    lv_draw_img_dsc_t img_dsc;
+    lv_draw_img_dsc_init(&img_dsc);
 
-    // 1. Output (USB / BLE)
-    switch (state->selected_endpoint.transport)
-    {
+    draw_text(canvas, 8, 6, 38, &lv_font_montserrat_16, LV_TEXT_ALIGN_LEFT, "SIG");
+
+    switch (state->selected_endpoint.transport) {
     case ZMK_TRANSPORT_USB:
-        lv_image_set_src(widget->output_icon, &usb);
-        lv_obj_set_pos(widget->output_icon, 56, 8);
+        lv_canvas_draw_img(canvas, 56, 8, &usb, &img_dsc);
         break;
     case ZMK_TRANSPORT_BLE:
-        if (!state->active_profile_bonded)
-        {
-            lv_image_set_src(widget->output_icon, &bt_unbonded);
-            lv_obj_set_pos(widget->output_icon, 55, 6);
-        }
-        else if (state->active_profile_connected)
-        {
-            lv_image_set_src(widget->output_icon, &bt);
-            lv_obj_set_pos(widget->output_icon, 59, 6);
-        }
-        else
-        {
-            lv_image_set_src(widget->output_icon, &bt_no_signal);
-            lv_obj_set_pos(widget->output_icon, 59, 6);
+        if (!state->active_profile_bonded) {
+            lv_canvas_draw_img(canvas, 55, 6, &bt_unbonded, &img_dsc);
+        } else if (state->active_profile_connected) {
+            lv_canvas_draw_img(canvas, 59, 6, &bt, &img_dsc);
+        } else {
+            lv_canvas_draw_img(canvas, 59, 6, &bt_no_signal, &img_dsc);
         }
         break;
     }
+}
 
-    // 2. Batería
-    if (state->charging)
-    {
+static void draw_battery_level(lv_obj_t *canvas, const struct status_state *state) {
+    char text[8] = {};
+
+    draw_text(canvas, 8, 28, 38, &lv_font_montserrat_16, LV_TEXT_ALIGN_LEFT, "BAT");
+
+    if (state->charging) {
         snprintf(text, sizeof(text), "%d", state->battery);
-        lv_obj_clear_flag(widget->bat_bolt, LV_OBJ_FLAG_HIDDEN);
-    }
-    else
-    {
+        draw_text(canvas, 50, 28, 32, &lv_font_montserrat_16, LV_TEXT_ALIGN_LEFT, text);
+
+        lv_draw_img_dsc_t img_dsc;
+        lv_draw_img_dsc_init(&img_dsc);
+        lv_canvas_draw_img(canvas, 79, 32, &bolt, &img_dsc);
+    } else {
         snprintf(text, sizeof(text), "%d%%", state->battery);
-        lv_obj_add_flag(widget->bat_bolt, LV_OBJ_FLAG_HIDDEN);
+        draw_text(canvas, 50, 28, 44, &lv_font_montserrat_16, LV_TEXT_ALIGN_LEFT, text);
     }
-    lv_label_set_text(widget->bat_label, text);
+}
 
-    // 3. WPM y gráfica histórica
-    snprintf(text, sizeof(text), "%d", state->wpm[WPM_SAMPLES - 1]);
-    lv_label_set_text(widget->wpm_label, text);
-    update_wpm_graph(widget);
+static void draw_wpm(lv_obj_t *canvas, const struct status_state *state) {
+    char text[8] = {};
+    uint8_t current_wpm = state->wpm[WPM_SAMPLES - 1];
 
-    // 4. Modificadores (2x2 a la derecha de la cuadrícula)
-    lv_image_set_src(widget->mod_icons[0],
-                     state->modifiers & (MOD_LCTL | MOD_RCTL) ? &control_white_0 : &control_0);
-    lv_image_set_src(widget->mod_icons[1],
-                     state->modifiers & (MOD_LSFT | MOD_RSFT) ? &shift_white_0 : &shift_0);
-    lv_image_set_src(widget->mod_icons[2],
-                     state->modifiers & (MOD_LALT | MOD_RALT) ? &opt_white_0 : &opt_0);
-    lv_image_set_src(widget->mod_icons[3],
-                     state->modifiers & (MOD_LGUI | MOD_RGUI) ? &cmd_white_0 : &cmd_0);
+    snprintf(text, sizeof(text), "%d", current_wpm);
+    draw_text(canvas, 8, 50, 48, &lv_font_montserrat_16, LV_TEXT_ALIGN_LEFT, "WPM");
+    draw_text(canvas, 62, 50, 30, &lv_font_montserrat_16, LV_TEXT_ALIGN_LEFT, text);
+    draw_wpm_grid(canvas);
+    draw_wpm_graph(canvas, state);
+}
 
-    // 5. Perfiles BLE
-    for (int i = 0; i < 5; i++)
-    {
-        lv_image_set_src(widget->profile_icons[i],
-                         i == state->active_profile_index ? &profile_active : &profile);
+static void draw_modifiers(lv_obj_t *canvas, const struct status_state *state) {
+    lv_draw_img_dsc_t img_dsc;
+    lv_draw_img_dsc_init(&img_dsc);
+
+    lv_canvas_draw_img(canvas, 98, 88,
+                       state->modifiers & (MOD_LCTL | MOD_RCTL) ? &control_white_0 : &control_0,
+                       &img_dsc);
+    lv_canvas_draw_img(canvas, 114, 88,
+                       state->modifiers & (MOD_LSFT | MOD_RSFT) ? &shift_white_0 : &shift_0,
+                       &img_dsc);
+    lv_canvas_draw_img(canvas, 98, 104,
+                       state->modifiers & (MOD_LALT | MOD_RALT) ? &opt_white_0 : &opt_0,
+                       &img_dsc);
+    lv_canvas_draw_img(canvas, 114, 104,
+                       state->modifiers & (MOD_LGUI | MOD_RGUI) ? &cmd_white_0 : &cmd_0,
+                       &img_dsc);
+}
+
+static void draw_profiles(lv_obj_t *canvas, const struct status_state *state) {
+    lv_draw_img_dsc_t img_dsc;
+    lv_draw_img_dsc_init(&img_dsc);
+
+    for (int i = 0; i < 5; i++) {
+        lv_canvas_draw_img(canvas, 36 + i * 14, 128,
+                           i == state->active_profile_index ? &profile_active : &profile,
+                           &img_dsc);
     }
+}
 
-    // 6. Capa activa
-    if (state->layer_label == NULL)
-    {
+static void draw_layer(lv_obj_t *canvas, const struct status_state *state) {
+    char text[12] = {};
+
+    if (state->layer_label == NULL) {
         snprintf(text, sizeof(text), "LAYER %d", state->layer_index);
-    }
-    else
-    {
+    } else {
         snprintf(text, sizeof(text), "%s", state->layer_label);
     }
-    lv_label_set_text(widget->layer_label, text);
 
-    // Forzar refresco inmediato de la pantalla LS0XX
-    lv_obj_invalidate(widget->obj);
+    draw_text(canvas, 8, 148, VISTA508_DISPLAY_WIDTH - 16, &lv_font_montserrat_16,
+              LV_TEXT_ALIGN_CENTER, text);
 }
 
-static lv_obj_t *create_label(lv_obj_t *parent, int32_t x, int32_t y, const char *txt)
-{
-    lv_obj_t *lbl = lv_label_create(parent);
-    lv_obj_set_style_text_color(lbl, LVGL_FOREGROUND, 0);
-    lv_obj_set_style_text_opa(lbl, LV_OPA_COVER, 0);
-    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(lbl, x, y);
-    lv_label_set_text(lbl, txt);
-    return lbl;
+static void draw_canvas(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
+    ARG_UNUSED(cbuf);
+
+    lv_obj_t *canvas = lv_obj_get_child(widget, 0);
+
+    lv_draw_rect_dsc_t bg_dsc;
+    init_rect_dsc(&bg_dsc, LVGL_BACKGROUND);
+    lv_canvas_draw_rect(canvas, 0, 0, VISTA508_DISPLAY_WIDTH, VISTA508_DISPLAY_HEIGHT, &bg_dsc);
+
+    lv_draw_line_dsc_t line_dsc;
+    init_line_dsc(&line_dsc, LVGL_FOREGROUND, 1);
+    lv_point_t top_rule[2] = {{8, 74}, {88, 74}};
+    lv_canvas_draw_line(canvas, top_rule, 2, &line_dsc);
+    lv_point_t bottom_rule[2] = {{8, 144}, {136, 144}};
+    lv_canvas_draw_line(canvas, bottom_rule, 2, &line_dsc);
+
+    draw_output(canvas, state);
+    draw_battery_level(canvas, state);
+    draw_wpm(canvas, state);
+    draw_modifiers(canvas, state);
+    draw_profiles(canvas, state);
+    draw_layer(canvas, state);
 }
 
-static void create_rect_line(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h)
-{
-    lv_obj_t *line = lv_obj_create(parent);
-    lv_obj_remove_style_all(line);
-    lv_obj_set_pos(line, x, y);
-    lv_obj_set_size(line, w, h);
-    lv_obj_set_style_radius(line, 0, 0);
-    lv_obj_set_style_bg_color(line, LVGL_FOREGROUND, 0);
-    lv_obj_set_style_bg_opa(line, LV_OPA_COVER, 0);
-}
-
-static void set_battery_status(struct zmk_widget_status *widget, struct battery_status_state state)
-{
+static void set_battery_status(struct zmk_widget_status *widget,
+                               struct battery_status_state state) {
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
     widget->state.charging = state.usb_present;
-#endif
+#endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
+
     widget->state.battery = state.level;
-    refresh_ui(widget);
+
+    draw_canvas(widget->obj, widget->cbuf, &widget->state);
 }
 
-static void battery_status_update_cb(struct battery_status_state state)
-{
+static void battery_status_update_cb(struct battery_status_state state) {
     struct zmk_widget_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_battery_status(widget, state); }
 }
 
-static struct battery_status_state battery_status_get_state(const zmk_event_t *eh)
-{
+static struct battery_status_state battery_status_get_state(const zmk_event_t *eh) {
     ARG_UNUSED(eh);
+
     return (struct battery_status_state){
         .level = zmk_battery_state_of_charge(),
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
         .usb_present = zmk_usb_is_powered(),
-#endif
+#endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
     };
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(widget_battery_status, struct battery_status_state,
                             battery_status_update_cb, battery_status_get_state)
+
 ZMK_SUBSCRIPTION(widget_battery_status, zmk_battery_state_changed);
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
 ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
-#endif
+#endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
 
-static void set_output_status(struct zmk_widget_status *widget, const struct output_status_state *state)
-{
+static void set_output_status(struct zmk_widget_status *widget,
+                              const struct output_status_state *state) {
     widget->state.selected_endpoint = state->selected_endpoint;
     widget->state.active_profile_index = state->active_profile_index;
     widget->state.active_profile_connected = state->active_profile_connected;
     widget->state.active_profile_bonded = state->active_profile_bonded;
-    refresh_ui(widget);
+
+    draw_canvas(widget->obj, widget->cbuf, &widget->state);
 }
 
-static void output_status_update_cb(struct output_status_state state)
-{
+static void output_status_update_cb(struct output_status_state state) {
     struct zmk_widget_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_output_status(widget, &state); }
 }
 
-static struct output_status_state output_status_get_state(const zmk_event_t *_eh)
-{
+static struct output_status_state output_status_get_state(const zmk_event_t *_eh) {
     ARG_UNUSED(_eh);
+
     return (struct output_status_state){
-        .selected_endpoint = zmk_endpoint_get_selected(),
+        .selected_endpoint = zmk_endpoints_selected(),
         .active_profile_index = zmk_ble_active_profile_index(),
         .active_profile_connected = zmk_ble_active_profile_is_connected(),
         .active_profile_bonded = !zmk_ble_active_profile_is_open(),
@@ -279,194 +327,181 @@ static struct output_status_state output_status_get_state(const zmk_event_t *_eh
 ZMK_DISPLAY_WIDGET_LISTENER(widget_output_status, struct output_status_state,
                             output_status_update_cb, output_status_get_state)
 ZMK_SUBSCRIPTION(widget_output_status, zmk_endpoint_changed);
-#if IS_ENABLED(CONFIG_ZMK_BLE)
+
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+ZMK_SUBSCRIPTION(widget_output_status, zmk_usb_conn_state_changed);
+#endif
+#if defined(CONFIG_ZMK_BLE)
 ZMK_SUBSCRIPTION(widget_output_status, zmk_ble_active_profile_changed);
 #endif
 
-static void set_layer_status(struct zmk_widget_status *widget, struct layer_status_state state)
-{
+static void set_layer_status(struct zmk_widget_status *widget, struct layer_status_state state) {
     widget->state.layer_index = state.index;
     widget->state.layer_label = state.label;
-    refresh_ui(widget);
+
+    draw_canvas(widget->obj, widget->cbuf, &widget->state);
 }
 
-static void layer_status_update_cb(struct layer_status_state state)
-{
+static void layer_status_update_cb(struct layer_status_state state) {
     struct zmk_widget_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_layer_status(widget, state); }
 }
 
-static struct layer_status_state layer_status_get_state(const zmk_event_t *eh)
-{
+static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
     ARG_UNUSED(eh);
-    zmk_keymap_layer_index_t index = zmk_keymap_highest_layer_active();
-    return (struct layer_status_state){
-        .index = index,
-        .label = zmk_keymap_layer_name(zmk_keymap_layer_index_to_id(index)),
-    };
+
+    uint8_t index = zmk_keymap_highest_layer_active();
+    return (struct layer_status_state){.index = index, .label = zmk_keymap_layer_name(index)};
 }
 
-ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state,
-                            layer_status_update_cb, layer_status_get_state)
+ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state, layer_status_update_cb,
+                            layer_status_get_state)
+
 ZMK_SUBSCRIPTION(widget_layer_status, zmk_layer_state_changed);
 
-static void set_wpm_status(struct zmk_widget_status *widget, struct wpm_status_state state)
-{
-    for (int i = 0; i < WPM_SAMPLES - 1; i++)
-    {
+static void update_implicit_modifiers(uint8_t modifiers, bool pressed) {
+    for (uint8_t bit = 0; bit < 8; bit++) {
+        uint8_t flag = BIT(bit);
+        if (!(modifiers & flag)) {
+            continue;
+        }
+
+        if (pressed) {
+            implicit_modifier_counts[bit]++;
+        } else if (implicit_modifier_counts[bit] > 0) {
+            implicit_modifier_counts[bit]--;
+        }
+    }
+}
+
+static uint8_t get_implicit_modifiers(void) {
+    uint8_t modifiers = 0;
+
+    for (uint8_t bit = 0; bit < 8; bit++) {
+        if (implicit_modifier_counts[bit] > 0) {
+            modifiers |= BIT(bit);
+        }
+    }
+
+    return modifiers;
+}
+
+static void refresh_modifier_status(void) {
+    struct zmk_widget_status *widget;
+    uint8_t modifiers = zmk_hid_get_explicit_mods() | get_implicit_modifiers();
+
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
+        widget->state.modifiers = modifiers;
+        draw_canvas(widget->obj, widget->cbuf, &widget->state);
+    }
+}
+
+static void modifier_status_work_cb(struct k_work *work) {
+    ARG_UNUSED(work);
+
+    refresh_modifier_status();
+}
+
+static int modifier_status_listener(const zmk_event_t *eh) {
+    const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
+    bool is_modifier_key;
+
+    if (ev == NULL || ev->usage_page != HID_USAGE_KEY) {
+        return 0;
+    }
+
+    is_modifier_key = ev->keycode >= HID_USAGE_KEY_KEYBOARD_LEFTCONTROL &&
+                      ev->keycode <= HID_USAGE_KEY_KEYBOARD_RIGHT_GUI;
+    if (!is_modifier_key && ev->implicit_modifiers == 0) {
+        return 0;
+    }
+
+    if (!is_modifier_key) {
+        update_implicit_modifiers(ev->implicit_modifiers, ev->state);
+    }
+
+    k_work_reschedule_for_queue(zmk_display_work_q(), &modifier_status_work, K_MSEC(1));
+
+    return 0;
+}
+
+ZMK_LISTENER(widget_modifier_status, modifier_status_listener);
+ZMK_SUBSCRIPTION(widget_modifier_status, zmk_keycode_state_changed);
+
+static void append_wpm_sample(struct zmk_widget_status *widget, uint8_t wpm) {
+    for (int i = 0; i < WPM_SAMPLES - 1; i++) {
         widget->state.wpm[i] = widget->state.wpm[i + 1];
     }
-    widget->state.wpm[WPM_SAMPLES - 1] = state.wpm;
-    refresh_ui(widget);
+    widget->state.wpm[WPM_SAMPLES - 1] = wpm;
+
+    draw_canvas(widget->obj, widget->cbuf, &widget->state);
 }
-static void wpm_status_update_cb(struct wpm_status_state state)
-{
+
+static void set_wpm_status(struct zmk_widget_status *widget, struct wpm_status_state state) {
+    widget->state.wpm[WPM_SAMPLES - 1] = state.wpm;
+
+    draw_canvas(widget->obj, widget->cbuf, &widget->state);
+}
+
+static void wpm_status_update_cb(struct wpm_status_state state) {
     struct zmk_widget_status *widget;
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_wpm_status(widget, state); }
 }
-static struct wpm_status_state wpm_status_get_state(const zmk_event_t *eh)
-{
+
+struct wpm_status_state wpm_status_get_state(const zmk_event_t *eh) {
     ARG_UNUSED(eh);
+
     return (struct wpm_status_state){.wpm = zmk_wpm_get_state()};
-}
-static void wpm_status_work_cb(struct k_work *work)
-{
-    ARG_UNUSED(work);
-    struct wpm_status_state state = {.wpm = zmk_wpm_get_state()};
-    wpm_status_update_cb(state);
-    k_work_schedule_for_queue(zmk_display_work_q(), &wpm_status_work, K_MSEC(WPM_SAMPLE_INTERVAL_MS));
-}
-ZMK_DISPLAY_WIDGET_LISTENER(widget_wpm_status, struct wpm_status_state,
-                            wpm_status_update_cb, wpm_status_get_state)
+};
+
+ZMK_DISPLAY_WIDGET_LISTENER(widget_wpm_status, struct wpm_status_state, wpm_status_update_cb,
+                            wpm_status_get_state)
 ZMK_SUBSCRIPTION(widget_wpm_status, zmk_wpm_state_changed);
-static uint8_t get_active_modifiers(void)
-{
-    uint8_t mods = 0;
-    for (int i = 0; i < 8; i++)
-    {
-        if (modifier_counts[i] > 0)
-        {
-            mods |= BIT(i);
-        }
-    }
-    return mods;
-}
-static int keycode_state_changed_listener(const zmk_event_t *eh)
-{
-    const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
-    if (ev == NULL)
-    {
-        return ZMK_EV_EVENT_BUBBLE;
-    }
-    if (ev->usage_page == HID_USAGE_KEY && ev->keycode >= HID_USAGE_KEY_KEYBOARD_LEFTCONTROL &&
-        ev->keycode <= HID_USAGE_KEY_KEYBOARD_RIGHT_GUI)
-    {
-        uint8_t idx = ev->keycode - HID_USAGE_KEY_KEYBOARD_LEFTCONTROL;
-        if (ev->state)
-        {
-            modifier_counts[idx]++;
-        }
-        else if (modifier_counts[idx] > 0)
-        {
-            modifier_counts[idx]--;
-        }
-    }
+
+static void wpm_status_work_cb(struct k_work *work) {
+    ARG_UNUSED(work);
+
     struct zmk_widget_status *widget;
-    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node)
-    {
-        widget->state.modifiers = get_active_modifiers();
-        refresh_ui(widget);
-    }
-    return ZMK_EV_EVENT_BUBBLE;
+    uint8_t wpm = zmk_wpm_get_state();
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { append_wpm_sample(widget, wpm); }
+
+    k_work_schedule_for_queue(zmk_display_work_q(), &wpm_status_work,
+                              K_MSEC(WPM_SAMPLE_INTERVAL_MS));
 }
-ZMK_LISTENER(widget_modifier_status, keycode_state_changed_listener);
-ZMK_SUBSCRIPTION(widget_modifier_status, zmk_keycode_state_changed);
-int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent)
-{
-    lv_obj_set_style_bg_color(parent, LVGL_BACKGROUND, 0);
-    lv_obj_set_style_bg_opa(parent, LV_OPA_COVER, 0);
+
+int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     widget->obj = lv_obj_create(parent);
     lv_obj_set_size(widget->obj, VISTA508_DISPLAY_WIDTH, VISTA508_DISPLAY_HEIGHT);
-    lv_obj_set_style_bg_color(widget->obj, LVGL_BACKGROUND, 0);
-    lv_obj_set_style_bg_opa(widget->obj, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_width(widget->obj, 0, 0);
-    lv_obj_set_style_pad_all(widget->obj, 0, 0);
-    // Líneas divisorias originales (rectángulos de 1px)
-    create_rect_line(widget->obj, 8, 74, 80, 1);
-    create_rect_line(widget->obj, 8, 144, 128, 1);
-    // Cuadrícula 4x4 del gráfico WPM (rectángulos de 1px)
-    for (int i = 0; i <= 4; i++)
-    {
-        create_rect_line(widget->obj, 8 + (i * 20), 82, 1, 40);
-        create_rect_line(widget->obj, 8, 82 + (i * 10), 80, 1);
-    }
-    // Puntos de la gráfica WPM (2x2 px ultraligeros)
-    for (int i = 0; i < WPM_SAMPLES; i++)
-    {
-        widget->wpm_dots[i] = lv_obj_create(widget->obj);
-        lv_obj_remove_style_all(widget->wpm_dots[i]);
-        lv_obj_set_size(widget->wpm_dots[i], 2, 2);
-        lv_obj_set_style_radius(widget->wpm_dots[i], 0, 0);
-        lv_obj_set_style_bg_color(widget->wpm_dots[i], LVGL_FOREGROUND, 0);
-        lv_obj_set_style_bg_opa(widget->wpm_dots[i], LV_OPA_COVER, 0);
-    }
-    // SIG, BAT, WPM
-    create_label(widget->obj, 8, 6, "SIG");
-    widget->output_icon = lv_image_create(widget->obj);
-    lv_obj_set_pos(widget->output_icon, 56, 8);
-    create_label(widget->obj, 8, 28, "BAT");
-    widget->bat_label = create_label(widget->obj, 50, 28, "100%");
-    widget->bat_bolt = lv_image_create(widget->obj);
-    lv_image_set_src(widget->bat_bolt, &bolt);
-    lv_obj_set_pos(widget->bat_bolt, 79, 32);
-    lv_obj_add_flag(widget->bat_bolt, LV_OBJ_FLAG_HIDDEN);
-    create_label(widget->obj, 8, 50, "WPM");
-    widget->wpm_label = create_label(widget->obj, 62, 50, "0");
-    // Modificadores en cuadrícula 2x2 original (x=98 y 114, y=88 y 104)
-    widget->mod_icons[0] = lv_image_create(widget->obj);
-    lv_obj_set_pos(widget->mod_icons[0], 98, 88);
-    widget->mod_icons[1] = lv_image_create(widget->obj);
-    lv_obj_set_pos(widget->mod_icons[1], 114, 88);
-    widget->mod_icons[2] = lv_image_create(widget->obj);
-    lv_obj_set_pos(widget->mod_icons[2], 98, 104);
-    widget->mod_icons[3] = lv_image_create(widget->obj);
-    lv_obj_set_pos(widget->mod_icons[3], 114, 104);
-    // Perfiles BLE en y=128
-    for (int i = 0; i < 5; i++)
-    {
-        widget->profile_icons[i] = lv_image_create(widget->obj);
-        lv_obj_set_pos(widget->profile_icons[i], 36 + i * 14, 128);
-    }
-    // Capa activa en y=148
-    widget->layer_label = lv_label_create(widget->obj);
-    lv_obj_set_style_text_color(widget->layer_label, LVGL_FOREGROUND, 0);
-    lv_obj_set_style_text_opa(widget->layer_label, LV_OPA_COVER, 0);
-    lv_obj_set_style_text_font(widget->layer_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_width(widget->layer_label, VISTA508_DISPLAY_WIDTH);
-    lv_obj_set_style_text_align(widget->layer_label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(widget->layer_label, 0, 148);
-    lv_label_set_text(widget->layer_label, "DEFAULT");
-    // Mago animado
+
+    lv_obj_t *canvas = lv_canvas_create(widget->obj);
+    lv_obj_align(canvas, LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_canvas_set_buffer(canvas, widget->cbuf, VISTA508_DISPLAY_WIDTH, VISTA508_DISPLAY_HEIGHT,
+                         LV_IMG_CF_TRUE_COLOR);
+
     widget->wizard = lv_animimg_create(widget->obj);
-    lv_obj_set_pos(widget->wizard, WIZARD_X, WIZARD_Y);
+    lv_obj_align(widget->wizard, LV_ALIGN_TOP_LEFT, WIZARD_X, WIZARD_Y);
     lv_animimg_set_src(widget->wizard, (const void **)wizard_charging_frames,
                        ARRAY_SIZE(wizard_charging_frames));
     lv_animimg_set_duration(widget->wizard, WIZARD_ANIMATION_DURATION_MS);
     lv_animimg_set_repeat_count(widget->wizard, LV_ANIM_REPEAT_INFINITE);
     lv_animimg_start(widget->wizard);
+
     sys_slist_append(&widgets, &widget->node);
-    widget->state.modifiers = get_active_modifiers();
+    widget->state.modifiers = zmk_hid_get_explicit_mods() | get_implicit_modifiers();
     widget_battery_status_init();
     widget_output_status_init();
     widget_layer_status_init();
     widget_wpm_status_init();
-    if (!wpm_status_started)
-    {
+
+    if (!wpm_status_started) {
         wpm_status_started = true;
         k_work_schedule_for_queue(zmk_display_work_q(), &wpm_status_work,
                                   K_MSEC(WPM_SAMPLE_INTERVAL_MS));
     }
-    refresh_ui(widget);
+
+    draw_canvas(widget->obj, widget->cbuf, &widget->state);
+
     return 0;
 }
+
 lv_obj_t *zmk_widget_status_obj(struct zmk_widget_status *widget) { return widget->obj; }

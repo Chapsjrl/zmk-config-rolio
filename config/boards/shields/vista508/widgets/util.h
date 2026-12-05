@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  *
  */
-#pragma once
 
 #include <lvgl.h>
 #include <zmk/endpoints.h>
@@ -13,15 +12,14 @@
 #define VISTA508_DISPLAY_WIDTH 144
 #define VISTA508_DISPLAY_HEIGHT 168
 
-#define WPM_SAMPLES 10
+#define WPM_SAMPLES 20
 
-#define LVGL_BACKGROUND \
-    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_hex(0x000000) : lv_color_hex(0xFFFFFF)
-#define LVGL_FOREGROUND \
-    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_hex(0xFFFFFF) : lv_color_hex(0x000000)
+#define LVGL_BACKGROUND                                                                            \
+    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_black() : lv_color_white()
+#define LVGL_FOREGROUND                                                                            \
+    IS_ENABLED(CONFIG_VISTA508_WIDGET_INVERTED) ? lv_color_white() : lv_color_black()
 
-struct status_state
-{
+struct status_state {
     uint8_t battery;
     bool charging;
 #if !IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
@@ -38,8 +36,7 @@ struct status_state
 #endif
 };
 
-struct battery_status_state
-{
+struct battery_status_state {
     uint8_t level;
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
     bool usb_present;
