@@ -1,29 +1,63 @@
 # Vista508
 
-The Vista508 is a low-power, high refresh rate display meant to replace I2C OLEDs traditionally used.
+Vista508 es una pantalla monocromática SPI de bajo consumo y alta frecuencia de
+refresco, pensada como reemplazo de los OLED I2C usados normalmente en shields
+ZMK.
 
-This shield requires that an `&nice_view_spi` labeled SPI bus is provided with _at least_ MOSI, SCK, and CS pins defined.
+La configuración de este repositorio usa una pantalla de 144 × 168 píxeles
+conectada al controlador nice!nano mediante:
 
-The custom screen reserves 32 KiB for LVGL. Its WPM graph keeps ten samples, one per
-second, and draws the grid and connected line segments without allocating an LVGL
-object for each one.
-Values above 100 WPM are capped only in the graph; the numeric display is not capped.
+| Señal | Pin |
+|---|---:|
+| SCK | P0.20 |
+| MOSI | P0.17 |
+| CS | P0.06 |
 
-## Disable custom widget
+También se puede usar con otros controladores compatibles, siempre que se
+definan una etiqueta `&nice_view_spi`, MOSI, SCK y CS.
 
-The Vista508 shield includes a custom widget. To use the built-in ZMK one, add the following item to your `.conf` file:
+## Configuración incluida
 
-```
+El shield habilita:
+
+- Pantalla ZMK y reporte de batería.
+- Widget personalizado de Vista508.
+- Memoria LVGL de 32 KiB.
+- Profundidad de color monocromática de 1 bit.
+- Historial de WPM con diez muestras, una por segundo.
+
+La gráfica limita visualmente los valores superiores a 100 WPM, pero el valor
+numérico mostrado no se corta. El shield evita crear un objeto LVGL por cada
+segmento de la gráfica.
+
+La configuración de pines y el nodo de pantalla están en
+[`vista508.overlay`](vista508.overlay). Las opciones Kconfig están repartidas
+entre [`vista508.conf`](vista508.conf) y
+[`Kconfig.defconfig`](Kconfig.defconfig).
+
+## Desactivar el widget personalizado
+
+Para usar el widget integrado de ZMK, añade lo siguiente a la configuración
+`.conf` de tu lado izquierdo:
+
+```ini
 CONFIG_ZMK_DISPLAY_STATUS_SCREEN_BUILT_IN=y
 CONFIG_ZMK_LV_FONT_DEFAULT_SMALL_MONTSERRAT_20=y
 CONFIG_LV_FONT_DEFAULT_MONTSERRAT_20=y
 CONFIG_ZMK_WIDGET_BATTERY_STATUS_SHOW_PERCENTAGE=y
 CONFIG_ZMK_WIDGET_WPM_STATUS=y
 ```
+
+La mitad izquierda puede volver a mostrar el OLED tradicional mediante
+`CONFIG_SSD1306=y`; ten en cuenta que no se puede habilitar al mismo tiempo que
+Vista508 en esta configuración.
+
 # Attribution
 
-Significant portions of the code in this directory came from the original ZMK nice!view code.
+Partes importantes del código de este directorio proceden del código original
+`nice!view` de ZMK.
 
-The original code can be found here: https://github.com/zmkfirmware/zmk/tree/main/app/boards/shields/nice_view
+El código original está disponible en
+<https://github.com/zmkfirmware/zmk/tree/main/app/boards/shields/nice_view>.
 
-This repository must preserve the original MIT licence.
+Este repositorio debe conservar la licencia MIT original.
