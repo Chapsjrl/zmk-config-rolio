@@ -101,15 +101,22 @@ de compilación de user configuration.
 3. Copia el `.uf2` correspondiente a esa mitad en el volumen.
 4. Repite el procedimiento con la otra mitad.
 
-Usa el firmware `settings_reset` una sola vez si necesitas borrar emparejamientos
-o resolver problemas de conexión Bluetooth persistentes.
+Si necesitas borrar los emparejamientos, usa el firmware `settings_reset` en
+ambos controladores. Este firmware borra los vínculos Bluetooth con el host y
+entre las mitades.
 
-Después de actualizar ambos lados:
+Usa un artefacto `settings_reset` generado después de añadir
+[`config/settings_reset.conf`](config/settings_reset.conf). Los artefactos
+anteriores se compilaron sin backend NVS y no sirven para borrar esos ajustes.
 
-1. Enciende la mitad central y luego la periférica.
-2. Empareja el teclado desde el dispositivo Bluetooth.
-3. Si no aparecen ambas teclas o el trackpad deja de enviar eventos, reinicia
-   ambos lados y vuelve a emparejarlos.
+Después, vuelve a flashear el firmware normal correspondiente en cada mitad.
+Enciende ambas mitades cerca una de la otra, primero la central y luego la
+periférica. Cuando se reconecten entre sí, elimina/olvida el teclado en Windows
+o macOS y emparéjalo de nuevo. Si las mitades no se enlazan, reinícialas casi
+al mismo tiempo.
+
+No dejes `settings_reset` instalado: es un firmware temporal y debe reemplazarse
+por el firmware normal en ambas mitades.
 
 ## Editar la configuración
 
@@ -118,6 +125,8 @@ Modifica los archivos siguientes según la parte que quieras cambiar:
 - [`config/sofle.keymap`](config/sofle.keymap): capas y comportamiento de teclas.
 - [`config/sofle_left.conf`](config/sofle_left.conf): opciones de la mitad central.
 - [`config/sofle_right.conf`](config/sofle_right.conf): opciones del trackpad.
+- [`config/settings_reset.conf`](config/settings_reset.conf): almacenamiento
+  persistente requerido por el firmware de restablecimiento.
 - [`config/boards/shields/sofle`](config/boards/shields/sofle): DTS, pines y
   configuración del Sofle.
 - [`build.yaml`](build.yaml): matriz de placas y shields de compilación.
