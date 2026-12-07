@@ -1,6 +1,9 @@
 parse_config:
   preprocess: true
   raw_binding_map:
+    "&td_shift_caps":
+      tap: "Shift"
+      hold: "2x: Caps"
     "&studio_unlock": "Studio\nUnlock"
     "&soft_off": "Soft\nOff"
     "&mkp LCLK": "Left\nClick"
