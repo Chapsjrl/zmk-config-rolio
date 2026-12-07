@@ -32,6 +32,7 @@ struct status_state
     uint8_t layer_index;
     const char *layer_label;
     uint8_t modifiers;
+    uint8_t current_wpm;
     uint8_t wpm[WPM_SAMPLES];
 #else
     bool connected;
