@@ -53,7 +53,10 @@
     };
 
     vbatt: vbatt {
-        compatible = "zmk,battery-nrf-vddh";
+        compatible = "zmk,battery-voltage-divider";
+        io-channels = <&adc 2>;
+        output-ohms = <2000000>;
+        full-ohms = <(2000000 + 820000)>;
     };
 };
 
@@ -89,4 +92,5 @@
 
     sensitivity = <100>;
     scroll-sensitivity = <30>;
+    filter-settings = <0x0B>;
 };
